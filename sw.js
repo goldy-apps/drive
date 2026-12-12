@@ -1,5 +1,5 @@
-const CACHE='goldy-drive-shell-20261212-1342';
-const SHELL=['./','./index.html','./album.css?v=20261209-0732','./album.js?v=20261212-1342','./manifest.webmanifest?v=20261212-1342','./goldy-album-icon-27592f8be8-180.png','./goldy-album-icon-27592f8be8-192.png','./goldy-album-icon-27592f8be8-512.png'];
+const CACHE='goldy-drive-shell-20261213-1048';
+const SHELL=['./goldy-header.js?v=20261213-1048','./goldy-header.css?v=20261213-1048','./goldy-compact-nav.css?v=20261213-1048','./goldy-header-adapter.js?v=20261213-1048','./goldy-theme-sync.css?v=20261213-1048','./','./index.html','./album.css?v=20261209-0732','./album.js?v=20261212-1342','./manifest.webmanifest?v=20261212-1342','./goldy-album-icon-27592f8be8-180.png','./goldy-album-icon-27592f8be8-192.png','./goldy-album-icon-27592f8be8-512.png'];
 const scope=new URL(self.registration.scope);
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL.map(path=>new Request(new URL(path,scope),{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('goldy-drive-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
