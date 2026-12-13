@@ -1,0 +1,15 @@
+/* Drive-only trial. Existing header grid, theme and business routing remain intact. */
+body[data-goldy-header-app="drive"] > header #goldy-onboarding .goldy-header-icons button svg {width:28px;height:28px;flex:none}
+/* Preserve the four-slot toolbar, allocating enough space to both real tools on narrow phones. */
+#app .tools {grid-template-columns:repeat(2,minmax(0,1.25fr)) repeat(2,minmax(0,.75fr))}
+#app .tools button {min-width:0;display:grid;justify-items:center;align-content:center;gap:4px;white-space:nowrap}
+#app .tools button .drive-tool-icon {display:block;width:24px;height:24px;stroke:var(--gh-ink,var(--gold));fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;margin:0}
+#app .tools button .drive-tool-label {display:block;color:inherit;font-size:inherit;line-height:1.45;margin:0;white-space:nowrap}
+/* Only UI labels, not explanatory paragraphs, names of files, or multi-line content cards. */
+:is(#app,#modal) :is(h1,h2), #app .tile .open b, #app .tools button, :is(#app,#modal) button[data-act]:not(.open):not([data-act="openitem"]):not([data-act="sortgoto"]), #nav button, #goldy-onboarding .goldy-header-languages button {white-space:nowrap;max-width:100%}
+:is(#app,#modal) :is(.seg,.sortactions)>button {min-width:0}
+:is(#app,#modal) :is(h1,h2) {min-width:0}
+[data-drive-fit] {font-size:var(--drive-fit-size)!important}
+/* The existing brand stays left and spans both right-side rows. Its font can adapt without moving the group. */
+body[data-goldy-header-app="drive"] > header #goldy-onboarding .goldy-header-brand {min-width:0;white-space:nowrap}
+#app .tile .open b {display:block;min-width:0}
