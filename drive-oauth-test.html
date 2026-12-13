@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="strict-origin-when-cross-origin"><title>金耀魔法云盘 · Google Drive 授权测试</title>
+<style>body{margin:0;background:#edf6fc;color:#173454;font:17px/1.65 system-ui,sans-serif}main{box-sizing:border-box;width:min(92%,38rem);margin:8vh auto;padding:1.4rem;background:white;border:1px solid #cbdae9;border-radius:16px}h1{font-size:clamp(1.2rem,5vw,1.85rem)}button{font:inherit;border:0;border-radius:10px;min-height:44px;padding:.6rem 1rem;background:#174e88;color:white}button:disabled{background:#596c81}a{color:#174e88}</style>
+<main><small>Goldy Magic Drive · 独立测试</small><h1>Google Drive 授权测试</h1><p>这里只检查 Google 授权和 Drive 接口，不读取文件名、不上传或删除文件，也不改动正式版。</p><button id="bind" disabled>绑定 Google Drive</button><p id="status" role="status">正在加载 Google 授权组件…</p><small>仅限测试账号。完成后可关闭此页。<br><a href="/drive/">返回正式版</a></small></main>
+<script>
+'use strict';
+const clientId='374148900270-tra5mrpruka57ohigi23q67c2tm8b1v6.apps.googleusercontent.com',scope='https://www.googleapis.com/auth/drive.file';
+const bind=document.getElementById('bind'),status=document.getElementById('status');
+const show=(message,busy=false)=>{status.textContent=message;bind.disabled=busy};
+let sequence=0;
+bind.addEventListener('click',()=>{
+ const current=++sequence;
+ let timer;
+ const finish=m=>{if(current===sequence){++sequence;clearTimeout(timer);show(m)}};
+ show('等待 Google 授权…',true);
+ timer=setTimeout(()=>finish('授权窗口无响应。请关闭旧窗口后重试。'),120000);
+ try{
+  const oauth=google.accounts.oauth2;
+  const client=oauth.initTokenClient({client_id:clientId,scope,include_granted_scopes:false,
+   error_callback:e=>finish(e.type==='popup_closed'?'授权窗口已关闭，可以重试。':'无法打开授权窗口，请用 Safari 打开此页后重试。'),
+   callback:async data=>{
+    if(current!==sequence)return;
+    if(!data||data.error||!data.access_token||!oauth.hasGrantedAllScopes(data,scope)){finish('未取得 Google 授权。请核对测试账号后重试。');return}
+    clearTimeout(timer);show('已取得授权，正在验证 Drive 接口…',true);
+    const controller=new AbortController();timer=setTimeout(()=>controller.abort(),15000);
+    try{
+     const r=await fetch('https://www.googleapis.com/drive/v3/files?pageSize=1&fields=kind',{headers:{Authorization:'Bearer '+data.access_token},cache:'no-store',signal:controller.signal});
+     finish(r.ok?'测试通过：Google 授权和 Drive 接口已接通。':'已授权，但 Drive 接口验证失败（HTTP '+r.status+'）。');
+    }catch{finish('已授权，但未能连接 Drive 接口。请重试。')}
+   }});
+  client.requestAccessToken({prompt:'select_account consent'});
+ }catch{finish('无法启动 Google 授权，请刷新后重试。')}
+});
+const sdk=document.createElement('script');sdk.src='https://accounts.google.com/gsi/client';
+const failed=()=>show('未能加载 Google 授权组件，请用 Safari 打开后刷新。',true);
+sdk.onload=()=>{if(window.google?.accounts?.oauth2)show('请选择已添加到测试名单的 Google 账号。');else failed()};sdk.onerror=failed;document.head.appendChild(sdk);
+</script></html>
