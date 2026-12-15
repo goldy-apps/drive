@@ -4,7 +4,7 @@ import {findImportMatch,checkpoint,bumpCover,pickCover} from './goldy-drive-impo
 import {readPhotoDate,photoSortTime} from './goldy-photo-date.js?v=20261215-2301';
 import {createQuickSort} from "./goldy-quick-sort.js?v=20261216-0038";
 import {t,localize,currentLanguage,setLanguage} from "./goldy-drive-language.js?v=20261216-0038";
-const VERSION='20261216-0916', $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal'), picker=$('#picker');
+const VERSION='20261216-0925', $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal'), picker=$('#picker');
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const userText=x=>'<span data-drive-user>'+esc(x)+'</span>';
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('goldy.album.'+k))??d}catch{return d}}, save=(k,v)=>localStorage.setItem('goldy.album.'+k,JSON.stringify(v));
@@ -91,7 +91,8 @@ function detailViewer(x){return '<section class="drive-full-photo" aria-label="�
 let cropSession=null,cropSaving=false;
 function disposeCrop(){if(cropSession){cropSession.editor?.dispose();cropSession=null}}
 modal.addEventListener('close',()=>{if(!modal.open)disposeCrop()});
-modal.addEventListener('cancel',e=>{if(cropSaving)e.preventDefault()});
+modal.addEventListener('cancel',e=>{if(cropSaving||backupBusy)e.preventDefault()});
+modal.addEventListener('close',()=>{if(!modal.open&&!backupBusy)backupPrepared=null});
 function openCrop(){
  if(cropSession||cropSaving)return;
  const x=items.find(y=>y.id===detailId&&!y.deleted&&kind(y)==='photos');if(!x||!x.blob?.size)return;
@@ -214,7 +215,7 @@ function toggleBackupPreview(v){
  show(backupPreviewPage());
 }
 
-function backupActions(){return '<div class="drive-backup-actions">'+btn('备份到本地','backup-create','Local')+btn('备份到云盘','backup-create','Cloud')+btn('从本地恢复','backup-restore','Local')+btn('从云盘恢复','backup-restore','Cloud')+'</div>'}
+function backupActions(){return '<div class="drive-backup-actions">'+btn('备份到本地','backup-create','Local')+btn('备份到云盘','backup-create','Cloud')+btn('从本地恢复','backup-restore','Local')+btn('从云盘恢复','backup-restore','Cloud')+'</div><div class="row" style="justify-content:center;margin-top:8px">'+btn(backupPreviewLabel('清除临时备份包','Clear temporary backup'),'backup-clear-temp','','danger')+'</div>'}
 function backupPage(){const tabs=photoSources(true);if(backupSource==='Cloud')return tabs+'<div class="card"><h2>个人云盘备份</h2><p>通过系统分享保存备份到个人云盘，或从文件选择器选取云盘备份。当前直接网盘连接仅支持读取。</p>'+btn('绑定网盘','connect')+btn(backupPreviewLabel('备份设置（预览）','Backup settings (preview)'),'backup-preview-open')+'</div>'+backupActions();
  if(!backupSection)return tabs+'<div class="drive-backup-grid">'+backupDefs.map(([id,label,shape])=>folderCard(label,'backup-open',id,shape)).join('')+backupFolders.filter(x=>!x.parent).map(x=>folderCard(x.name,'backup-folder',x.id,folderPlain,true)).join('')+folderCard('新建文件夹','backup-new','',folderPlus)+'</div>'+backupActions();
  const name=backupSection==='custom'?backupFolders.find(f=>f.id===backupAlbum)?.name:backupSection==='legacy'?backupAlbum:backupDefs.find(x=>x[0]===backupSection)?.[1];
@@ -229,8 +230,10 @@ function backupPage(){const tabs=photoSources(true);if(backupSource==='Cloud')re
 }
 function shareFiles(files,onUnsupported){if(!files.length)return toast('请先选择照片');if(typeof navigator.share!=='function'||!navigator.canShare?.({files})){if(onUnsupported)onUnsupported();else toast('此设备不支持文件分享，请使用下载');return}try{navigator.share({files}).catch(e=>{if(e.name!=='AbortError')fail(e)})}catch(e){fail(e)}}
 function shareRecords(records){const files=records.filter(x=>x.blob instanceof Blob).map(x=>new File([x.blob],x.name,{type:x.type||x.blob.type,lastModified:x.date||Date.now()}));if(!files.length)return toast('请先选择照片');shareFiles(files,()=>{if(files.length===1)download(files[0],files[0].name);else show(title('分享')+'<p>此设备不支持批量分享，请逐个下载或使用备份。</p>'+btn('备份所选','backup-selected',JSON.stringify(records.map(x=>x.id)))+records.map(x=>btn(userText(x.name),'backup-download-one',x.id)).join(' '))})}
+function clearTemporaryBackup(){const had=!!backupPrepared;backupPrepared=null;close();toast(had?backupPreviewLabel('已清除当前临时备份包','Temporary backup released'):backupPreviewLabel('当前页面没有临时备份包','No temporary backup on this page'))}
+function requestBackup(destination){if(destination==='Cloud'){show(title(backupPreviewLabel('云端备份','Cloud backup'))+'<p>'+backupPreviewLabel(connected()?'当前网盘仅有读取权限，直接云备份尚未开放。未生成任何备份包。':'请先绑定网盘并取得上传权限。未生成任何备份包。','Cloud backup requires an authorized writable drive. No backup was generated.')+'</p>'+btn(backupPreviewLabel('备份设置（预览）','Backup settings (preview)'),'backup-preview-open'));return}if(backupSource==='Cloud'||!backupSection){show(title(backupPreviewLabel('选择备份范围','Choose backup scope'))+'<p>'+backupPreviewLabel('请先进入需要备份的文件夹或相册。默认不备份全部。','Open the folder or album to back up. All files are not selected by default.')+'</p>'+btn(backupPreviewLabel('选择分类','Choose category'),'backup-select-scope')+btn(backupPreviewLabel('备份全部（手动确认）','Back up all (confirm)'),'backup-confirm-all'));return}return prepareBackup('Local')}
 function backupProgress(label,n){show('<h2>'+label+'</h2><p data-drive-user>'+esc(n)+'</p>')}
-async function prepareBackup(destination,override=null){if(backupBusy)return;backupBusy=true;backupPrepared=null;try{const rows=override||(backupSource==='Cloud'?items.slice():backupRecords());if(!rows.length&&!albums.length&&!backupFolders.length)throw Error('暂无数据');backupProgress('正在生成备份','0');const blob=await makeBackup(rows,{albums,folders:backupFolders,legacyFolders:load('folders',[])},(i,n)=>backupProgress('正在生成备份',i+' / '+n));const name='Goldy-Drive-'+new Date().toISOString().replace(/[:.]/g,'-')+'.zip';backupPrepared=new File([blob],name,{type:'application/zip'});show(title('备份文件已生成')+'<p data-drive-user>'+esc(name)+' · '+fmt(blob.size)+'</p><p>'+(destination==='Cloud'?'请选择系统分享菜单中的个人云盘。是否真正保存成功，以目标云盘为准。':'可下载或通过系统分享保存到本地文件。')+'</p>'+btn('保存 / 分享文件','backup-send')+btn('下载备份','backup-download'))}catch(e){close();throw e}finally{backupBusy=false}}
+async function prepareBackup(destination,override=null){if(backupBusy)return;backupBusy=true;backupPrepared=null;try{const rows=override||(backupSource==='Cloud'?items.slice():backupRecords());if(!rows.length&&!albums.length&&!backupFolders.length)throw Error('暂无数据');backupProgress('正在生成备份','0');const blob=await makeBackup(rows,{albums,folders:backupFolders,legacyFolders:load('folders',[])},(i,n)=>backupProgress('正在生成备份',i+' / '+n));const name='Goldy-Drive-'+new Date().toISOString().replace(/[:.]/g,'-')+'.zip';backupPrepared=new File([blob],name,{type:'application/zip'});show(title('备份文件已生成')+'<p data-drive-user>'+esc(name)+' · '+fmt(blob.size)+'</p><p>'+(destination==='Cloud'?'请选择系统分享菜单中的个人云盘。是否真正保存成功，以目标云盘为准。':'可下载或通过系统分享保存到本地文件。')+'</p>'+btn('保存 / 分享文件','backup-send')+btn('下载备份','backup-download')+btn(backupPreviewLabel('删除临时备份包','Delete temporary backup'),'backup-clear-temp','','danger')+'<p class="muted">'+backupPreviewLabel('仅临时保存在当前页面；关闭或删除即可释放引用，原始文件不受影响。已下载或分享出去的副本需在目标位置删除。','Temporary page memory only. Close or delete to release it; originals are unaffected. Delete exported copies at their destination.')+'</p>')}catch(e){close();throw e}finally{backupBusy=false}}
 function pickRestore(){const input=document.createElement('input');input.type='file';input.accept='.zip,application/zip';input.onchange=()=>{const file=input.files[0];if(file)run(async()=>{backupBusy=true;restorePrepared=null;try{backupProgress('正在核对备份','0');restorePrepared=await readBackup(file,n=>backupProgress('正在核对备份',String(n)));show(title('恢复备份')+'<p>仅添加不存在的文件，保留已有文件及原记录，不覆盖。</p><p data-drive-user>'+restorePrepared.records.length+' 项</p>'+btn('确认恢复','backup-apply','','primary'))}catch(e){close();throw e}finally{backupBusy=false}})};input.click()}
 async function applyBackup(){if(backupBusy||!restorePrepared)return;backupBusy=true;try{const {meta,records}=restorePrepared;const existing=new Set((await tx('readonly',s=>s.getAllKeys())).map(String)),fresh=records.filter(x=>!existing.has(x.id));await tx('readwrite',s=>{for(const x of fresh)s.add(x)});
  const next=[...new Set([...albums,...(Array.isArray(meta.albums)?meta.albums.filter(n=>typeof n==='string'&&n&&!virtualAlbums.includes(n)):[])])];save('albums',next);albums=next;
@@ -255,7 +258,10 @@ async function backupAct(a,v){if(backupBusy)return;switch(a){
  case 'backup-assign-save':{const [id,folder]=JSON.parse(v);if(!backupFolders.some(f=>f.id===folder))return;await tx('readwrite',s=>{const r=s.get(id);r.onsuccess=()=>{const x=r.result;if(x&&!x.deleted)s.put({...x,backupFolder:folder})}});await readChangedRecords([id]);close();render();break}
  case 'backup-share-one':shareRecords(items.filter(x=>x.id===v&&!x.deleted));break;
  case 'backup-download-one':{const x=items.find(x=>x.id===v&&!x.deleted);if(x)download(x.blob,x.name);break}
- case 'backup-create':await prepareBackup(v);break;case 'backup-one':await prepareBackup('Local',items.filter(x=>x.id===v&&!x.deleted));break;case 'backup-selected':{const ids=new Set(JSON.parse(v));await prepareBackup('Local',items.filter(x=>ids.has(x.id)&&!x.deleted));break}
+ case 'backup-create':await requestBackup(v);break;
+ case 'backup-clear-temp':clearTemporaryBackup();break;
+ case 'backup-select-scope':backupSource='Local';save('backupSourceV1','Local');backupSection=backupAlbum='';close();render();break;
+ case 'backup-confirm-all':if(confirm(backupPreviewLabel('确认备份全部本地数据？','Confirm backup of all local data?')))await prepareBackup('Local',items.slice());break;case 'backup-one':await prepareBackup('Local',items.filter(x=>x.id===v&&!x.deleted));break;case 'backup-selected':{const ids=new Set(JSON.parse(v));await prepareBackup('Local',items.filter(x=>ids.has(x.id)&&!x.deleted));break}
  case 'backup-send':if(backupPrepared)shareFiles([backupPrepared],()=>download(backupPrepared,backupPrepared.name));break;
  case 'backup-download':if(backupPrepared)download(backupPrepared,backupPrepared.name);break;
  case 'backup-restore':pickRestore();break;
