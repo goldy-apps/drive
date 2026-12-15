@@ -1,0 +1,74 @@
+/* Full-screen sorter only; decorations never take space from the media stage. */
+body.qs-open{overflow:hidden!important}
+body.qs-open>header,body.qs-open>#app,body.qs-open>#nav,body.qs-open>.goldy-drive-search-row,body.qs-open>#goldy-release-version{display:none!important}
+body.qs-open #toast{z-index:2401;bottom:calc(54px + env(safe-area-inset-bottom,0px))}
+#goldy-quick-sort{position:fixed;inset:0;z-index:2300;box-sizing:border-box;width:100%;height:100%;height:100dvh;display:flex;flex-direction:column;gap:4px;padding:calc(env(safe-area-inset-top,0px) + 6px) max(6px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 5px) max(6px,env(safe-area-inset-left,0px));background:var(--ga-soft,#f5f8fd);color:var(--gh-ink,#42648e);overflow:hidden;overscroll-behavior:none}
+#goldy-quick-sort *{box-sizing:border-box}
+#goldy-quick-sort button{font:inherit;color:inherit;min-height:0;min-width:0;max-width:none;padding:0;border:0;box-shadow:none;background:transparent;border-radius:6px;cursor:pointer}
+#goldy-quick-sort svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#goldy-quick-sort .qs-head{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;flex:none;height:38px;border-bottom:1px solid #bcd1e54f;text-align:center;font-size:15px}
+#goldy-quick-sort .qs-head strong{font-weight:600}
+#goldy-quick-sort .qs-button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;line-height:1.2;white-space:nowrap}
+#goldy-quick-sort .qs-icon-only span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#goldy-quick-sort .qs-head button{height:38px;width:44px}
+#goldy-quick-sort .qs-close{color:#c75252}
+#goldy-quick-sort .qs-tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;flex:none;height:40px}
+#goldy-quick-sort .qs-tools .qs-active{background:#dce8f8}
+#goldy-quick-sort .qs-muted{opacity:.48}
+#goldy-quick-sort .qs-album-bar{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,1fr);gap:4px;flex:none;align-items:stretch;height:50px}
+#goldy-quick-sort .qs-scroll{min-width:0;display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain}
+#goldy-quick-sort .qs-scroll::-webkit-scrollbar{display:none}
+#goldy-quick-sort .qs-album{position:relative;flex:0 0 calc((100% - 12px)/4);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;height:50px;padding:2px;border:1px solid #b6cbe5;background:linear-gradient(135deg,#c4daef,#fff 48%,#d7e4f6);color:#42648e;overflow:hidden;font-size:10.5px;line-height:1.2}
+#goldy-quick-sort .qs-album span{max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#goldy-quick-sort .qs-album svg{color:#7595be;width:23px;height:23px}
+#goldy-quick-sort .qs-empty-slot{opacity:.27;border-style:dashed}
+#goldy-quick-sort .qs-new{width:100%}
+#goldy-quick-sort .qs-new i{position:absolute;inset:5px 2px 12px;border:1px solid #b6a4da;border-radius:50%;transform:rotate(-15deg);pointer-events:none;animation:qs-ring 3.4s ease-in-out infinite}
+#goldy-quick-sort .qs-new::after{content:'✧';position:absolute;right:3px;top:0;color:#fdfdff;text-shadow:0 0 3px #8978d5;font-size:19px;pointer-events:none;animation:qs-spark 2.8s ease-in-out infinite}
+#goldy-quick-sort .qs-drop{border-color:#6a91c6;box-shadow:inset 0 0 0 2px #b7a4e7,0 0 12px #9bbbe9;filter:brightness(1.12)}
+#goldy-quick-sort .qs-indicator{height:21px;flex:none;position:relative;display:grid;place-items:center;font-size:12px;font-variant-numeric:tabular-nums;color:#6482a5;margin:-2px 0 0}
+#goldy-quick-sort .qs-indicator span{position:relative;z-index:1}
+#goldy-quick-sort .qs-indicator .qs-magic{position:absolute;inset:0;width:100%;height:100%;overflow:visible;stroke:none;pointer-events:none}
+#goldy-quick-sort .qs-light{animation:qs-spark 3.2s ease-in-out infinite}
+#goldy-quick-sort .qs-magic-hit{position:absolute;top:0;height:100%;width:43%;z-index:2}
+#goldy-quick-sort .qs-hit-left{left:0}
+#goldy-quick-sort .qs-hit-right{right:0}
+#goldy-quick-sort .qs-stage{position:relative;flex:1 1 0;min-height:0;min-width:0;overflow:hidden;border-radius:6px;background:#e5edf6;isolation:isolate}
+#goldy-quick-sort .qs-photo{position:absolute;inset:0;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden}
+#goldy-quick-sort .qs-photo img,#goldy-quick-sort .qs-photo video{display:block;width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;object-fit:contain}
+#goldy-quick-sort .qs-photo img{pointer-events:none;-webkit-user-drag:none}
+#goldy-quick-sort .qs-photo.qs-dragging{opacity:.45}
+#goldy-quick-sort .qs-overlay{position:absolute;z-index:2;width:38px;height:42px;display:grid;place-items:center;background:transparent}
+#goldy-quick-sort .qs-overlay svg{width:22px;height:22px;filter:drop-shadow(0 1px 2px #152e50a0)}
+#goldy-quick-sort .qs-left,#goldy-quick-sort .qs-right{top:50%;transform:translateY(-50%);color:#fff;opacity:.68}
+#goldy-quick-sort .qs-left{left:0}
+#goldy-quick-sort .qs-right{right:0}
+#goldy-quick-sort .qs-left svg,#goldy-quick-sort .qs-right svg{fill:#ffffff55;stroke-width:1.3}
+#goldy-quick-sort .qs-heart{top:2px;right:2px;color:#db5268}
+#goldy-quick-sort .qs-heart svg{width:27px;height:27px;fill:#ffffff26;stroke-width:1.9}
+#goldy-quick-sort .qs-heart.qs-favorited svg{fill:#db5268}
+#goldy-quick-sort .qs-no-photo{height:100%;display:grid;place-items:center;font-size:14px;color:#647f9e}
+#goldy-quick-sort .qs-foot{display:grid;grid-template-columns:74px minmax(0,1fr) 74px;align-items:center;flex:none;height:43px;text-align:center}
+#goldy-quick-sort .qs-foot button{height:43px}
+#goldy-quick-sort .qs-foot svg{width:24px;height:24px}
+#goldy-quick-sort .qs-skip{color:#8298b2}
+#goldy-quick-sort .qs-trash{color:#bf626a}
+#goldy-quick-sort .qs-filename{font-size:10px;color:#6482a5;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#goldy-quick-sort .qs-ghost{position:fixed;z-index:10;width:80px;height:80px;object-fit:contain;border-radius:5px;transform:translate(-50%,-50%);box-shadow:0 3px 15px #203f6970;pointer-events:none}
+#goldy-quick-sort .qs-popup{position:absolute;inset:0;display:grid;place-items:center;background:#16283c42;z-index:20;padding:20px}
+#goldy-quick-sort .qs-popup>form,#goldy-quick-sort .qs-popup>div{width:min(100%,320px);padding:14px;background:#fff;border-radius:12px;box-shadow:0 4px 20px #203f6933}
+#goldy-quick-sort .qs-popup-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+#goldy-quick-sort .qs-popup-head button{width:36px;height:36px}
+#goldy-quick-sort .qs-popup input{display:block;width:100%;padding:9px;border:1px solid #b6cbe5;border-radius:6px;font-size:16px;margin-bottom:10px}
+#goldy-quick-sort .qs-popup button[type=submit],#goldy-quick-sort .qs-select-list button,#goldy-quick-sort .qs-trash-list button{padding:9px;border:1px solid #b6cbe5;background:#e5eef9}
+#goldy-quick-sort .qs-popup button[type=submit]{width:100%}
+#goldy-quick-sort .qs-select-list{display:grid;gap:5px;max-height:50dvh;overflow:auto}
+#goldy-quick-sort .qs-trash-list{flex:1;min-height:0;overflow:auto;padding:8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:start;gap:8px}
+#goldy-quick-sort .qs-trash-list article{min-width:0;display:grid;gap:4px;font-size:11px}
+#goldy-quick-sort .qs-trash-list article span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#goldy-quick-sort .qs-trash-preview{aspect-ratio:1;overflow:hidden;background:#e5edf6;border-radius:5px}
+#goldy-quick-sort .qs-trash-preview img,#goldy-quick-sort .qs-trash-preview video{width:100%;height:100%;object-fit:contain}
+@keyframes qs-ring{0%,100%{transform:rotate(-15deg);opacity:.65}50%{transform:rotate(8deg);opacity:1}}
+@keyframes qs-spark{0%,100%{opacity:.62}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){#goldy-quick-sort .qs-new i,#goldy-quick-sort .qs-new::after,#goldy-quick-sort .qs-light{animation:none}}
+@media(max-height:450px){#goldy-quick-sort{gap:2px}#goldy-quick-sort .qs-head{height:32px}#goldy-quick-sort .qs-tools{height:34px}#goldy-quick-sort .qs-album-bar,#goldy-quick-sort .qs-album{height:42px}#goldy-quick-sort .qs-foot{height:35px}}
