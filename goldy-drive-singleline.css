@@ -49,3 +49,26 @@ html body[data-goldy-chrome-follow] #app{padding-bottom:calc(var(--goldy-nav-spa
 /* Empty album uses the real import action, preserving its existing appearance. */
 #app .drive-empty-import{display:block;width:100%;font-size:inherit;font-weight:400;white-space:normal;padding:30px 12px;border:1px dashed var(--gh-border,var(--line));border-radius:15px;color:var(--muted);background:var(--ga-card,#fff);box-shadow:none}
 #app .drive-empty-import:focus-visible{outline:2px solid var(--gh-ink);outline-offset:2px}
+
+/* Album detail only: full-width floating action row and separate favorite control. */
+body[data-drive-album-detail="1"] #app{padding-bottom:calc(var(--goldy-nav-space,45px) + 48px + env(safe-area-inset-bottom,0px))}
+#app .drive-detail-header{display:flex;align-items:center;gap:5px;margin:4px 0;color:var(--gh-ink);font-size:13px}
+#app .drive-detail-header button{min-height:26px;height:26px;padding:0 4px;font-size:11px;white-space:nowrap;border-radius:6px;background:var(--goldy-page-bg,#fff);border:1px solid var(--gh-border);color:var(--gh-ink)}
+#app .drive-detail-header .drive-detail-back{width:29px;flex:none;font-size:9px}
+#app .drive-detail-title{min-width:0;flex:1;overflow-wrap:anywhere}
+#app .drive-detail-tile{position:relative;min-width:0;aspect-ratio:1}
+#app .drive-detail-tile .photo{width:100%;height:100%;display:block}
+#app .drive-detail-heart{position:absolute;top:2px;right:2px;z-index:2;display:grid;place-items:center;width:27px;height:27px;padding:0;border:0;min-height:0;background:transparent;color:white;box-shadow:none}
+#app .drive-detail-heart svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;filter:none}
+#app .drive-detail-heart.is-favorite{color:var(--goldy-theme-base,var(--gh-ink))}
+#app .drive-detail-heart.is-favorite svg{fill:currentColor}
+#app .drive-detail-dock{position:fixed;bottom:calc(45px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:499;width:min(100%,780px);height:34px;display:flex;justify-content:flex-end;align-items:flex-end;padding:0 10px 0;background:var(--goldy-page-bg,#f2f7ff)}
+#app .drive-detail-trash{width:43px;height:34px;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:0;border:0;border-radius:3px;background:transparent;box-shadow:none;color:#bf626a;font-size:9px;line-height:1.1;padding:0 0 1px}
+#app .drive-detail-trash svg{width:19.2px;height:19.2px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#app .drive-detail-trash.drive-drop-target{outline:1px solid currentColor}
+#app .drive-detail-large{position:relative;height:clamp(160px,48dvh,650px);display:grid;place-items:center;background:var(--gh-soft,#e5edf6);border-radius:5px;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-touch-callout:none}
+#app .drive-detail-large img,#app .drive-detail-large video{width:100%;height:100%;object-fit:contain}
+#app .drive-detail-large img{pointer-events:none}
+#app .drive-detail-view-meta{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--gh-ink);padding:4px 0}
+#app .drive-detail-view-meta span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drive-detail-ghost{position:fixed;pointer-events:none;width:70px;height:70px;object-fit:contain;transform:translate(-50%,-50%);z-index:600;border-radius:4px}
