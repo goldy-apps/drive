@@ -1,5 +1,5 @@
-const CACHE='goldy-drive-shell-20261215-1811';
-const SHELL=['./goldy-drive-singleline.css?v=20261215-1811','./goldy-drive-singleline.js?v=20261213-1146','./goldy-header-adapter.js?v=20261213-1048','./goldy-theme-sync.css?v=20261213-1048','./','./index.html','./album.css?v=20261209-0732','./album.js?v=20261215-1811','./manifest.webmanifest?v=20261212-1342','./goldy-album-icon-27592f8be8-180.png','./goldy-album-icon-27592f8be8-192.png','./goldy-album-icon-27592f8be8-512.png'];
+const CACHE='goldy-drive-shell-20261215-1827';
+const SHELL=['./goldy-drive-singleline.css?v=20261215-1827','./goldy-drive-singleline.js?v=20261213-1146','./goldy-header-adapter.js?v=20261213-1048','./goldy-theme-sync.css?v=20261213-1048','./','./index.html','./album.css?v=20261209-0732','./album.js?v=20261215-1827','./manifest.webmanifest?v=20261212-1342','./goldy-album-icon-27592f8be8-180.png','./goldy-album-icon-27592f8be8-192.png','./goldy-album-icon-27592f8be8-512.png'];
 const scope=new URL(self.registration.scope);
 const SHARED_CACHE='goldy-drive-public-shared-v1';
 const ENTRY='/english/shared/chrome/current/goldy-loader.js', MANIFEST='/english/shared/chrome/current/manifest.json';
@@ -7,8 +7,8 @@ const isShared=u=>u.origin===scope.origin&&/^\/(english\/shared\/|common-code\/)
 async function precacheShared(){
  const res=await fetch(MANIFEST,{cache:'reload'});if(!res.ok)throw Error('shared manifest unavailable');
  const manifest=await res.clone().json(),recipe=manifest.integration,rev=String(manifest.dependencyRevision||manifest.version);
- const paths=new Set([ENTRY,...recipe.cacheSameOriginPaths.filter(p=>!p.endsWith('/goldy-account.js')&&!p.endsWith('/firebase-config.js'))]);
- for(const p of [...recipe.stylesInOrder,...recipe.deferredScriptsInOrder.filter(x=>x.path&&x.role!=='shared-account').map(x=>x.path)]){const u=new URL(p,scope);u.searchParams.set('goldy-rev',rev);paths.add(u.href)}
+ const paths=new Set([ENTRY,...recipe.cacheSameOriginPaths]);
+ for(const p of [...recipe.stylesInOrder,...recipe.deferredScriptsInOrder.filter(x=>x.path).map(x=>x.path)]){const u=new URL(p,scope);u.searchParams.set('goldy-rev',rev);paths.add(u.href)}
  paths.delete(MANIFEST);
  const reqs=[...paths].map(p=>{const u=new URL(p,scope);if(!isShared(u))throw Error('Unexpected shared cache path');return new Request(u,{cache:'reload'})});
  const cache=await caches.open(SHARED_CACHE);await cache.addAll(reqs);await cache.put(MANIFEST,res);
