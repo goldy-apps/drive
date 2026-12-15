@@ -1,6 +1,6 @@
-import {createQuickSort} from "./goldy-quick-sort.js?v=20261215-1949";
-import {t,localize,currentLanguage,setLanguage} from "./goldy-drive-language.js?v=20261215-1949";
-const VERSION='20261215-1949', $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal'), picker=$('#picker');
+import {createQuickSort} from "./goldy-quick-sort.js?v=20261215-2003";
+import {t,localize,currentLanguage,setLanguage} from "./goldy-drive-language.js?v=20261215-2003";
+const VERSION='20261215-2003', $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal'), picker=$('#picker');
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const userText=x=>'<span data-drive-user>'+esc(x)+'</span>';
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('goldy.album.'+k))??d}catch{return d}}, save=(k,v)=>localStorage.setItem('goldy.album.'+k,JSON.stringify(v));
@@ -47,7 +47,13 @@ async function purgeSortTrash(selection=null){
  if(eligible){c.delete();removed.push(x.id)}c.continue()};});
  items=await tx('readonly',store=>store.getAll());return removed;
 }
-const quickSort=createQuickSort({esc,load,save,media,thumb,toast,render,purgeExpired:()=>purgeSortTrash(),purgeSelected:ids=>purgeSortTrash(ids),items:()=>items,albums:()=>albums,addAlbum:n=>{const next=[...albums,n];save('albums',next);albums=next},write:async(id,patch)=>{await tx('readwrite',store=>{const r=store.get(id);r.onsuccess=()=>{if(!r.result){r.transaction.abort();return}store.put({...r.result,...patch})}});items=await tx('readonly',store=>store.getAll())}});
+// Compare the changed field in the same transaction; never overwrite unrelated metadata.
+async function guardedSortWrite(id,patch,expected){
+ let changed=false;const value=(x,k)=>k==='groups'?[...(x.groups||[])]:k==='favorite'?!!x.favorite:k==='deleted'?x.deleted??null:x[k];
+ await tx('readwrite',store=>{const r=store.get(id);r.onsuccess=()=>{const x=r.result;if(!x||!media(x)||!Object.entries(expected).every(([k,v])=>JSON.stringify(value(x,k))===JSON.stringify(v)))return;store.put({...x,...patch});changed=true}});
+ items=await tx('readonly',store=>store.getAll());return changed;
+}
+const quickSort=createQuickSort({guardedWrite:guardedSortWrite,esc,load,save,media,thumb,toast,render,purgeExpired:()=>purgeSortTrash(),purgeSelected:ids=>purgeSortTrash(ids),items:()=>items,albums:()=>albums,addAlbum:n=>{const next=[...albums,n];save('albums',next);albums=next},write:async(id,patch)=>{await tx('readwrite',store=>{const r=store.get(id);r.onsuccess=()=>{if(!r.result){r.transaction.abort();return}store.put({...r.result,...patch})}});items=await tx('readonly',store=>store.getAll())}});
 function startSort(){if(source==='Cloud')return previewNotice('云端暂未开放');quickSort.open()}
 // Read-only access: no upload or automatic deletion.
 const DRIVE_SCOPE='https://www.googleapis.com/auth/drive.readonly';
