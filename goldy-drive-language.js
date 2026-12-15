@@ -8,6 +8,7 @@ Object.assign(words,{'撤销记录无法保存到本机':'Could not save undo hi
 Object.assign(words,{'重新加载':'Reload','请拖到目标相册中央后松手':'Drop in the center of the target album'});
 Object.assign(words,{'移除':'Remove','选择':'Select','照片浏览':'Photo viewer','请先选择照片':'Select photos first','已从相册移除':'Removed from album'});
 Object.assign(words,{'相册名称最多4个汉字或等宽英文':'Album name: up to 4 Chinese characters or equivalent width in English','照片暂时无法显示，点击重新加载':'Photo unavailable. Tap to reload'});
+Object.assign(words,{'目标相册不存在':'Album not found','部分照片移动成功，其余未保存':'Some photos moved; others were not saved','移动失败，请重试':'Move failed. Try again','已移除相册归属':'Removed from album','照片已无相册归属':'Photo is already unassigned','未选择有效照片':'No valid photos selected','按时间：从旧到新':'By date: oldest first','按时间：从新到旧':'By date: newest first'});
 const patterns=[
 [/^回收站 \((\d+)\)$/,'Trash ($1)'],
 [/^(\d+)天$/,'$1d'],

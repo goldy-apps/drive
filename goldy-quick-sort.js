@@ -1,5 +1,5 @@
 /* Goldy Drive: standalone full-screen sorting, local imported copies only. */
-import {t,localize} from "./goldy-drive-language.js?v=20261215-2129";
+import {t,localize} from "./goldy-drive-language.js?v=20261215-2207";
 export function createQuickSort(api){
  const $=s=>document.querySelector(s), E=api.esc;
  const glyph={back:'<path d="m15 18-6-6 6-6"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>',all:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="2"/><path d="m3 17 5-5 4 4 4-6 5 7"/>',folder:'<path d="M3 6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v10H3Z"/>',add:'<path d="M3 6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v10H3ZM12 10v6m-3-3h6"/>',local:'<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/>',cloud:'<path d="M6 18a5 5 0 0 1-1-10 7 7 0 0 1 13 2 4 4 0 0 1 0 8Z"/>',undo:'<path d="m9 5-5 5 5 5M4 10h10a6 6 0 0 1 0 12"/>',heart:'<path d="M12 21S2 14 2 8.5C2 3 8 1 12 6c4-5 10-3 10 2.5C22 14 12 21 12 21Z"/>',skip:'<path d="m6 5 7 7-7 7m7-14 7 7-7 7"/>',pencil:'<path d="m14 5 5 5M4 20l4-1L20 7l-4-4L4 15z"/>',trash:'<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>'};

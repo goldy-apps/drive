@@ -101,22 +101,22 @@ html body[data-drive-full-photo="1"] #goldy-release-version{display:none!importa
 #modal .drive-rename-field input{min-width:0;flex:1}
 
 /* Confirmed homepage shortcut row: exact quick-sort slot height, 4 scrollable slots + fixed New. */
-#app .drive-shortcut-bar{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,1fr);gap:4px;height:50px;margin:4px 0;align-items:stretch}
-#app .drive-shortcut-scroll{min-width:0;display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain}
-#app .drive-shortcut-scroll::-webkit-scrollbar{display:none}
-#app .drive-shortcut{position:relative;box-sizing:border-box;flex:0 0 calc((100% - 12px)/4);height:50px;min-height:0;min-width:0;padding:0;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--gh-border,#b6cbe5);border-radius:6px;background:var(--gh-soft,#e5edf6);color:var(--gh-ink,#42648e);box-shadow:none}
-#app .drive-shortcut-cover{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden}
-#app .drive-shortcut-cover>img,#app .drive-shortcut-cover>video{width:100%;height:100%;object-fit:cover;pointer-events:none}
-#app .drive-shortcut-label{position:absolute;inset:auto 0 0;display:flex;align-items:center;gap:2px;box-sizing:border-box;height:15px;padding:0 2px;background:rgba(255,255,255,.5);color:var(--gh-ink,#33568d);font-size:10.5px;line-height:1;white-space:nowrap}
-#app .drive-shortcut-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
-#app .drive-shortcut-count{flex:none;border-left:1px solid currentColor;padding-left:2px;font-variant-numeric:tabular-nums}
-#app .drive-shortcut-new{width:100%;flex-direction:column;font-size:10.5px;line-height:1.2}
-#app .drive-shortcut-new svg{width:23px;height:23px;margin-bottom:15px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
-#app .drive-shortcut-new-label{position:absolute;inset:auto 0 0;display:flex;align-items:center;justify-content:center;height:15px;background:rgba(255,255,255,.5);font-size:clamp(7px,2.6vw,10.5px);white-space:nowrap}
-#app .drive-shortcut-empty{border-style:dashed;opacity:.35}
-#app .drive-shortcut.drive-drop-target{outline:2px solid var(--gh-ink,#42648e);outline-offset:-2px}
+:is(#app,#goldy-quick-sort) .drive-shortcut-bar{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,1fr);gap:4px;height:50px;margin:4px 0;align-items:stretch}
+:is(#app,#goldy-quick-sort) .drive-shortcut-scroll{min-width:0;display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain}
+:is(#app,#goldy-quick-sort) .drive-shortcut-scroll::-webkit-scrollbar{display:none}
+:is(#app,#goldy-quick-sort) .drive-shortcut{position:relative;box-sizing:border-box;flex:0 0 calc((100% - 12px)/4);height:50px;min-height:0;min-width:0;padding:0;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--gh-border,#b6cbe5);border-radius:6px;background:var(--gh-soft,#e5edf6);color:var(--gh-ink,#42648e);box-shadow:none}
+:is(#app,#goldy-quick-sort) .drive-shortcut-cover{position:absolute;inset:0;display:block;overflow:hidden}
+:is(#app,#goldy-quick-sort) .drive-shortcut-cover>img,:is(#app,#goldy-quick-sort) .drive-shortcut-cover>video{width:100%;height:100%;position:absolute;inset:0;display:block;min-width:0;min-height:0;max-width:100%;max-height:100%;object-fit:contain;object-position:center;pointer-events:none}
+:is(#app,#goldy-quick-sort) .drive-shortcut-label{position:absolute;inset:auto 0 0;display:flex;align-items:center;gap:2px;box-sizing:border-box;height:15px;padding:0 2px;background:rgba(255,255,255,.5);color:var(--gh-ink,#33568d);font-size:10.5px;line-height:1;white-space:nowrap}
+:is(#app,#goldy-quick-sort) .drive-shortcut-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+:is(#app,#goldy-quick-sort) .drive-shortcut-count{flex:none;border-left:1px solid currentColor;padding-left:2px;font-variant-numeric:tabular-nums}
+:is(#app,#goldy-quick-sort) .drive-shortcut-new{width:100%;flex-direction:column;font-size:10.5px;line-height:1.2}
+:is(#app,#goldy-quick-sort) .drive-shortcut-new svg{width:23px;height:23px;margin-bottom:15px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+:is(#app,#goldy-quick-sort) .drive-shortcut-new-label{position:absolute;inset:auto 0 0;display:flex;align-items:center;justify-content:center;height:15px;background:rgba(255,255,255,.5);font-size:clamp(7px,2.6vw,10.5px);white-space:nowrap}
+:is(#app,#goldy-quick-sort) .drive-shortcut-empty{border-style:dashed;opacity:.35}
+:is(#app,#goldy-quick-sort) .drive-shortcut.drive-drop-target{outline:2px solid var(--gh-ink,#42648e);outline-offset:-2px}
 .drive-empty-cover-icon{width:32px;height:32px;stroke:var(--gh-ink,#789bc5);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-#app .drive-shortcut-cover .drive-empty-cover-icon{width:23px;height:23px;margin-bottom:9px}
+:is(#app,#goldy-quick-sort) .drive-shortcut-cover .drive-empty-cover-icon{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:23px;height:23px;margin:0}
 #app :is(.albumCard,.drive-shortcut,.drive-detail-tile,.drive-detail-large,.photo){-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 #app :is(.albumCard,.drive-shortcut,.drive-detail-tile,.drive-detail-large,.photo) img{pointer-events:none;-webkit-touch-callout:none;-webkit-user-drag:none;user-select:none}
 #app .drive-detail-return{width:64.5px;height:51px;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:0;border:0;border-radius:3px;background:transparent;box-shadow:none;color:var(--gh-ink,#33568d);font-size:13.5px;line-height:1.1;padding:0 0 1px}
@@ -124,3 +124,13 @@ html body[data-drive-full-photo="1"] #goldy-release-version{display:none!importa
 .drive-preview-failure{display:grid;place-items:center;box-sizing:border-box;width:100%;height:100%;min-height:25px;padding:4px;color:var(--gh-ink,#6482a5);font-size:11px;text-align:center;overflow:hidden;cursor:pointer;white-space:normal}
 #app .drive-detail-large .drive-preview-failure{font-size:13px}
 #app .drive-shortcut-cover .drive-preview-failure{font-size:8px;padding-bottom:15px}
+
+/* Shared shortcut image has fixed bounds; the complete image fits inside. */
+:is(#app,#goldy-quick-sort) .drive-shortcut-cover{position:absolute;inset:0;min-width:0;min-height:0}
+:is(#app,#goldy-quick-sort) .drive-shortcut-cover>img{width:100%;height:100%;object-fit:contain;object-position:center}
+:is(#app,#goldy-quick-sort) .drive-shortcut-cover .drive-preview-failure{font-size:8px;padding-bottom:15px}
+#goldy-quick-sort .drive-shortcut.qs-drop{outline:2px solid var(--gh-ink,#42648e);outline-offset:-2px;border-width:1px}
+#app .drive-time-sort{display:flex;align-items:center;justify-content:center;gap:3px}
+#app .drive-time-sort svg{width:13px;height:13px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#app .drive-full-photo .drive-detail-return{order:-1;margin-right:auto}
+@media(max-height:450px){#goldy-quick-sort .drive-shortcut-bar,#goldy-quick-sort .drive-shortcut{height:42px}}
