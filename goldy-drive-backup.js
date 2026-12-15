@@ -7,7 +7,7 @@ const clean=s=>String(s||'file').replace(/[\/\\:*?"<>|\u0000-\u001f]/g,'_').repl
 export function archivePath(x,i,folders=[]){const category=['photos','videos'].includes(x.kind)?'Albums':x.kind==='contacts'?'Contacts':'Files';const folder=folders.find(f=>f.id===x.backupFolder);const group=x.deleted?['Trash']:folder?['Custom',clean(folder.name)]:category==='Albums'?[category,clean(x.groups?.[0]||'All')]:[category,...(x.groups?.length?[clean(x.groups[0])]:[])];return [...group,String(i+1).padStart(5,'0')+'-'+clean(x.name)].join('/')}
 export async function makeBackup(records,meta={},progress=()=>{}){
  if(!Array.isArray(records)||records.length>65534)throw Error('备份文件过多，请分批备份');
- const seen=new Set(),entries=records.map((x,i)=>{if(!(x.blob instanceof Blob)||typeof x.id!=='string'||seen.has(x.id))throw Error('文件无法备份');seen.add(x.id);const {blob,...record}=x;return {path:archivePath(x,i,meta.folders),blob,record:{...record,size:blob.size}}});
+ const seen=new Set(),entries=records.map((x,i)=>{if(!(x.blob instanceof Blob)||typeof x.id!=='string'||seen.has(x.id))throw Error('文件无法备份');seen.add(x.id);const {blob,...record}=x;return {path:archivePath(x,i,Array.isArray(meta.folders)?meta.folders:[]),blob,record:{...record,groups:Array.isArray(x.groups)?x.groups.filter(g=>typeof g==='string'):[],size:blob.size}}});
  const manifest={format:'GoldyDriveBackup',version:1,createdAt:Date.now(),albums:meta.albums||[],folders:meta.folders||[],legacyFolders:meta.legacyFolders||[],records:entries.map(({path,record})=>({path,record}))};
  const files=[{path:'Goldy-backup.json',blob:new Blob([JSON.stringify(manifest)],{type:'application/json'})},...entries];
  if(files.reduce((n,x)=>n+x.blob.size+256+enc.encode(x.path).length*2,22)>=MAX)throw Error('单个备份超过4GB，请分批备份');

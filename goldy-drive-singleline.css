@@ -194,8 +194,8 @@ body[data-drive-tab="Local"] .goldy-drive-search-row{display:none!important}
 #app .drive-sticky-albums{margin:0}
 html body[data-drive-pin-shortcuts="1"] #app>.drive-sticky-albums{position:sticky;top:env(safe-area-inset-top,0px);z-index:502;background:var(--goldy-page-bg,#FAFCFF)}
 body[data-drive-compact="1"]>header{visibility:hidden;pointer-events:none}
-#app .drive-grid-top[hidden]{display:none!important}
-body[data-drive-compact="1"] #app .drive-grid-top[hidden]{display:flex!important;justify-content:space-between;height:32px;align-items:center}
+#app .drive-grid-top{display:none}
+body[data-drive-compact="1"] #app .drive-grid-top{display:flex!important;justify-content:space-between;height:32px;align-items:center}
 #app .drive-grid-top button{width:40px;height:32px;min-height:0;background:transparent;border:0;box-shadow:none;padding:0;color:var(--gh-ink)}
 #app .drive-grid-top button:last-child{color:#b84e58}
 #app .drive-grid-top svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
