@@ -162,3 +162,29 @@ html body[data-drive-pin-shortcuts="1"]:not([data-drive-full-photo="1"]) #app > 
  position:sticky;top:var(--drive-shortcut-top,0px);z-index:498;
  background:var(--goldy-page-bg,#FAFCFF);
 }
+
+/* Full photo viewer only: retain bottom Return, add top Back and red Close. */
+#app .drive-photo-top{flex:0 0 34px;display:flex;justify-content:space-between;align-items:center;padding:0 8px;background:var(--goldy-page-bg,#FAFCFF)}
+#app .drive-photo-top button{display:grid;place-items:center;min-height:0;width:40px;height:34px;padding:0;border:0;box-shadow:none;background:transparent;color:var(--gh-ink,#33568d)}
+#app .drive-photo-top button.drive-photo-close{color:#b84e58}
+#app .drive-photo-top svg{width:23px;height:23px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#app .drive-detail-crop{width:64.5px;height:51px;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:0;border:0;border-radius:3px;background:transparent;box-shadow:none;color:var(--gh-ink,#33568d);font-size:13.5px;line-height:1.1;padding:0 0 1px;order:0}
+#app .drive-detail-crop svg{width:28.8px;height:28.8px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#app .drive-full-photo .drive-detail-remove{order:1}
+#app .drive-full-photo .drive-detail-trash{order:2}
+@media(max-width:320px){#app .drive-full-photo .drive-detail-dock button{width:57px}}
+#modal .drive-crop-stage{display:flex;align-items:center;justify-content:center;min-height:40px;padding:8px 0}
+#modal .drive-crop-surface{position:relative;display:inline-block;max-width:100%;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#modal .drive-crop-surface[hidden]{display:none}
+#modal .drive-crop-image{display:block;width:auto;height:auto;max-width:100%;max-height:46dvh;object-fit:contain;pointer-events:none}
+#modal .drive-crop-box{position:absolute;box-sizing:border-box;border:2px solid white;box-shadow:0 0 0 1px #233c60,0 0 0 2000px #0006;touch-action:none}
+#modal .drive-crop-box::before,#modal .drive-crop-box::after{content:"";position:absolute;pointer-events:none;inset:0}
+#modal .drive-crop-box::before{background:linear-gradient(to right,transparent 33%,#ffffffa0 33%,#ffffffa0 33.5%,transparent 33.5%,transparent 66%,#ffffffa0 66%,#ffffffa0 66.5%,transparent 66.5%)}
+#modal .drive-crop-box::after{background:linear-gradient(to bottom,transparent 33%,#ffffffa0 33%,#ffffffa0 33.5%,transparent 33.5%,transparent 66%,#ffffffa0 66%,#ffffffa0 66.5%,transparent 66.5%)}
+#modal .drive-crop-move{position:absolute;inset:0;cursor:move;touch-action:none;z-index:1}
+#modal button.drive-crop-handle{position:absolute;z-index:2;width:22px;height:22px;min-height:0;min-width:0;border:0;padding:0;background:transparent;border-radius:0;box-shadow:none;touch-action:none;transform:translate(-50%,-50%)}
+#modal .drive-crop-handle::after{content:"";position:absolute;inset:6px;background:#fff;border:1px solid #233c60;border-radius:2px;pointer-events:none}
+#modal .drive-crop-nw{top:0;left:0}#modal .drive-crop-n{top:0;left:50%}#modal .drive-crop-ne{top:0;left:100%}#modal .drive-crop-e{top:50%;left:100%}#modal .drive-crop-se{top:100%;left:100%}#modal .drive-crop-s{top:100%;left:50%}#modal .drive-crop-sw{top:100%;left:0}#modal .drive-crop-w{top:50%;left:0}
+#modal .drive-crop-instruction,#modal .drive-crop-size{font-size:12px;color:var(--gh-ink);text-align:center}
+#modal .drive-crop-actions{display:flex;gap:8px;margin-top:10px}
+#modal .drive-crop-actions button{flex:1;min-width:0}
