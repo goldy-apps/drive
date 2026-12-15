@@ -22,28 +22,21 @@ body.qs-open #toast{z-index:2401;bottom:calc(54px + env(safe-area-inset-bottom,0
 #goldy-quick-sort .qs-album span{max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 #goldy-quick-sort .qs-album svg{color:#7595be;width:23px;height:23px}
 #goldy-quick-sort .qs-empty-slot{opacity:.27;border-style:dashed}
-#goldy-quick-sort .qs-new{width:100%}
-#goldy-quick-sort .qs-drop{border-color:#6a91c6;box-shadow:inset 0 0 0 2px #b7a4e7,0 0 12px #9bbbe9;filter:brightness(1.12)}
+#goldy-quick-sort .qs-new{width:100%;background:var(--gh-soft,#e5edf6);border-color:var(--gh-border,#b6cbe5)}
+#goldy-quick-sort .qs-drop{border:2px solid var(--gh-ink,#42648e)}
 #goldy-quick-sort .qs-indicator{height:21px;flex:none;position:relative;display:grid;place-items:center;font-size:12px;font-variant-numeric:tabular-nums;color:#6482a5;margin:-2px 0 0}
 #goldy-quick-sort .qs-indicator span{position:relative;z-index:1}
-#goldy-quick-sort .qs-indicator .qs-magic{position:absolute;inset:0;width:100%;height:100%;overflow:visible;stroke:none;pointer-events:none}
-#goldy-quick-sort .qs-magic-hit{position:absolute;top:0;height:100%;width:43%;z-index:2}
-#goldy-quick-sort .qs-hit-left{left:0}
-#goldy-quick-sort .qs-hit-right{right:0}
 #goldy-quick-sort .qs-stage{position:relative;flex:1 1 0;min-height:0;min-width:0;overflow:hidden;border-radius:6px;background:#e5edf6;isolation:isolate}
 #goldy-quick-sort .qs-photo{position:absolute;inset:0;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden}
 #goldy-quick-sort .qs-photo img,#goldy-quick-sort .qs-photo video{display:block;width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;object-fit:contain}
 #goldy-quick-sort .qs-photo img{pointer-events:none;-webkit-user-drag:none}
 #goldy-quick-sort .qs-photo.qs-dragging{opacity:.45}
 #goldy-quick-sort .qs-overlay{position:absolute;z-index:2;width:38px;height:42px;display:grid;place-items:center;background:transparent}
-#goldy-quick-sort .qs-overlay svg{width:22px;height:22px;filter:drop-shadow(0 1px 2px #152e50a0)}
-#goldy-quick-sort .qs-left,#goldy-quick-sort .qs-right{top:50%;transform:translateY(-50%);color:#fff;opacity:.68}
-#goldy-quick-sort .qs-left{left:0}
-#goldy-quick-sort .qs-right{right:0}
-#goldy-quick-sort .qs-left svg,#goldy-quick-sort .qs-right svg{fill:#ffffff55;stroke-width:1.3}
-#goldy-quick-sort .qs-heart{top:2px;right:2px;color:#db5268}
-#goldy-quick-sort .qs-heart svg{width:27px;height:27px;fill:#ffffff26;stroke-width:1.9}
-#goldy-quick-sort .qs-heart.qs-favorited svg{fill:#db5268}
+#goldy-quick-sort .qs-overlay svg{width:22px;height:22px}
+#goldy-quick-sort .qs-heart{top:2px;right:2px;color:#fff;box-shadow:none}
+#goldy-quick-sort .qs-heart svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.9;filter:none;box-shadow:none}
+#goldy-quick-sort .qs-heart.qs-favorited{color:var(--goldy-theme-base,var(--gh-ink,#9dbce5))}
+#goldy-quick-sort .qs-heart.qs-favorited svg{fill:currentColor}
 #goldy-quick-sort .qs-no-photo{height:100%;display:grid;place-items:center;font-size:14px;color:#647f9e}
 #goldy-quick-sort .qs-foot{display:grid;grid-template-columns:74px minmax(0,1fr) 74px;align-items:center;flex:none;height:43px;text-align:center}
 #goldy-quick-sort .qs-foot button{height:43px}
@@ -51,7 +44,7 @@ body.qs-open #toast{z-index:2401;bottom:calc(54px + env(safe-area-inset-bottom,0
 #goldy-quick-sort .qs-skip{color:#8298b2}
 #goldy-quick-sort .qs-trash{color:#bf626a}
 #goldy-quick-sort .qs-filename{font-size:10px;color:#6482a5;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-#goldy-quick-sort .qs-ghost{position:fixed;z-index:10;width:80px;height:80px;object-fit:contain;border-radius:5px;transform:translate(-50%,-50%);box-shadow:0 3px 15px #203f6970;pointer-events:none}
+#goldy-quick-sort .qs-ghost{position:fixed;z-index:10;width:80px;height:80px;object-fit:contain;border-radius:5px;transform:translate(-50%,-50%);pointer-events:none}
 #goldy-quick-sort .qs-popup{position:absolute;inset:0;display:grid;place-items:center;background:#16283c42;z-index:20;padding:20px}
 #goldy-quick-sort .qs-popup>form,#goldy-quick-sort .qs-popup>div{width:min(100%,320px);padding:14px;background:#fff;border-radius:12px;box-shadow:0 4px 20px #203f6933}
 #goldy-quick-sort .qs-popup-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
@@ -66,16 +59,4 @@ body.qs-open #toast{z-index:2401;bottom:calc(54px + env(safe-area-inset-bottom,0
 #goldy-quick-sort .qs-trash-preview{aspect-ratio:1;overflow:hidden;background:#e5edf6;border-radius:5px}
 #goldy-quick-sort .qs-trash-preview img,#goldy-quick-sort .qs-trash-preview video{width:100%;height:100%;object-fit:contain}
 @media(max-height:450px){#goldy-quick-sort{gap:2px}#goldy-quick-sort .qs-head{height:32px}#goldy-quick-sort .qs-tools{height:34px}#goldy-quick-sort .qs-album-bar,#goldy-quick-sort .qs-album{height:42px}#goldy-quick-sort .qs-foot{height:35px}}
-/* Real moving light, not animated outlines: emissive trails and orbiting particles. */
-#goldy-quick-sort .qs-new{isolation:isolate;background:radial-gradient(ellipse at 50% 33%,#fff 0%,#eff4ff 38%,#cadcf4 100%);border-color:#b7c9e6}
-#goldy-quick-sort .qs-new>svg:not(.qs-new-magic),#goldy-quick-sort .qs-new>span{position:relative;z-index:2}
-#goldy-quick-sort .qs-new .qs-new-magic{position:absolute;inset:0;width:100%;height:100%;z-index:1;overflow:hidden;pointer-events:none;stroke:none}
-#goldy-quick-sort .qs-stream{animation:qs-stream-flow 2.5s linear infinite;filter:drop-shadow(0 0 1.7px #a9baff)}
-#goldy-quick-sort .qs-up-pulse{animation:qs-up-flow 1.85s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
-#goldy-quick-sort .qs-twinkle{animation:qs-twinkle 1.7s ease-in-out infinite;transform-box:fill-box;transform-origin:center;filter:drop-shadow(0 0 2px #9185ff)}
-#goldy-quick-sort .qs-magic{filter:drop-shadow(0 0 1px #d4dafa)}
 #goldy-quick-sort .qs-media-error{font-size:12px;color:#6482a5;text-align:center;padding:12px}
-@keyframes qs-stream-flow{to{stroke-dashoffset:-100}}
-@keyframes qs-up-flow{0%{opacity:.25;transform:translateY(2px)}45%{opacity:1;transform:translateY(-2px)}100%{opacity:.25;transform:translateY(-4px)}}
-@keyframes qs-twinkle{0%,100%{opacity:.45;transform:scale(.65)}50%{opacity:1;transform:scale(1.15)}}
-@media(prefers-reduced-motion:reduce){#goldy-quick-sort .qs-stream,#goldy-quick-sort .qs-up-pulse,#goldy-quick-sort .qs-twinkle{animation:none}#goldy-quick-sort :is(.qs-new-magic,.qs-magic) circle:has(animateMotion){display:none}}
