@@ -1,0 +1,23 @@
+name: GoldyMagicDriveLocal
+options:
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  GoldyMagicDriveLocal:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.goldyapps.drive.local
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "0.1.0"
+    info:
+      path: Generated/Info.plist
+      properties:
+        CFBundleDisplayName: Goldy Drive
+        UILaunchScreen: {}
+        NSPhotoLibraryUsageDescription: "金耀魔法云盘需要读取您授权的相册，以便仅在设备上展示照片。不上传、不修改、不复制原件。"
