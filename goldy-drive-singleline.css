@@ -45,3 +45,7 @@ body[data-drive-tab="Album"] #app > .seg:first-child{margin-top:0}
 html body[data-goldy-common-shell][data-goldy-chrome-follow] > #nav[data-goldy-main-nav]{position:fixed!important;inset:auto auto env(safe-area-inset-bottom,0px) 50%!important;transform:translateX(-50%)!important;height:45px!important;min-height:45px!important;max-height:45px!important;z-index:500!important}
 html body[data-goldy-common-shell][data-goldy-chrome-follow] > #nav[data-goldy-main-nav]::after{content:"";position:absolute;top:100%;left:0;right:0;height:env(safe-area-inset-bottom,0px);background:inherit;pointer-events:none}
 html body[data-goldy-chrome-follow] #app{padding-bottom:calc(var(--goldy-nav-space,45px) + 16px + env(safe-area-inset-bottom,0px))}
+
+/* Empty album uses the real import action, preserving its existing appearance. */
+#app .drive-empty-import{display:block;width:100%;font-size:inherit;font-weight:400;white-space:normal;padding:30px 12px;border:1px dashed var(--gh-border,var(--line));border-radius:15px;color:var(--muted);background:var(--ga-card,#fff);box-shadow:none}
+#app .drive-empty-import:focus-visible{outline:2px solid var(--gh-ink);outline-offset:2px}

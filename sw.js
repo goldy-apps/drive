@@ -1,5 +1,5 @@
-const CACHE='goldy-drive-shell-20261215-1938';
-const SHELL=['./goldy-quick-sort.js?v=20261215-1938','./goldy-quick-sort.css?v=20261215-1938','./goldy-drive-singleline.css?v=20261215-1908','./goldy-drive-singleline.js?v=20261213-1146','./goldy-header-adapter.js?v=20261213-1048','./goldy-theme-sync.css?v=20261213-1048','./','./index.html','./album.css?v=20261209-0732','./album.js?v=20261215-1938','./manifest.webmanifest?v=20261212-1342','./goldy-album-icon-27592f8be8-180.png','./goldy-album-icon-27592f8be8-192.png','./goldy-album-icon-27592f8be8-512.png'];
+const CACHE='goldy-drive-shell-20261215-1949';
+const SHELL=['./goldy-drive-language.js?v=20261215-1949','./goldy-quick-sort.js?v=20261215-1949','./goldy-quick-sort.css?v=20261215-1949','./goldy-drive-singleline.css?v=20261215-1949','./goldy-drive-singleline.js?v=20261213-1146','./goldy-header-adapter.js?v=20261215-1949','./goldy-theme-sync.css?v=20261213-1048','./','./index.html','./album.css?v=20261209-0732','./album.js?v=20261215-1949','./manifest.webmanifest?v=20261212-1342','./goldy-album-icon-27592f8be8-180.png','./goldy-album-icon-27592f8be8-192.png','./goldy-album-icon-27592f8be8-512.png'];
 const scope=new URL(self.registration.scope);
 const SHARED_CACHE='goldy-drive-public-shared-v1';
 const ENTRY='/english/shared/chrome/current/goldy-loader.js', MANIFEST='/english/shared/chrome/current/manifest.json';
