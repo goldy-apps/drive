@@ -7,3 +7,6 @@ body[data-goldy-header-app="drive"] .seg{background:var(--gh-soft)}
 body[data-goldy-header-app="drive"] #modal :is(input,textarea,select),body[data-goldy-header-app="destiny"] #destiny-root :is(input,select){border-color:var(--gh-border)}
 body[data-goldy-header-app="destiny"] #destiny-root .section{background:var(--gh-soft);color:var(--gh-ink)}
 /* Real system illustrations, the guide's pure-white window, chart elements and photo content are unchanged. */
+
+/* Follow the shared current theme's approved I-level page background; no independent decorative mask. */
+html body[data-goldy-header-app="drive"]{background:var(--goldy-page-bg,#FAFCFF)!important}
