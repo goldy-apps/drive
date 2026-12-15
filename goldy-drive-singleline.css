@@ -223,7 +223,6 @@ body[data-drive-compact="1"] #app .drive-grid-top{display:flex!important;justify
 
 
 /* 20261216-0950: compact, single-line cloud preview. Explicit dimensions override common button minimums. */
-body[data-drive-tab="Cloud"] .goldy-drive-search-row{display:none!important}
 #app .drive-bp{width:100%;min-width:0;color:var(--gh-ink,#315783)}
 #app .drive-bp-tabs{margin:0 0 14px}
 #app .drive-bp-tabs button{white-space:nowrap;font-size:clamp(11px,3.1vw,14px);min-width:0}
@@ -256,3 +255,29 @@ body[data-drive-tab="Cloud"] .goldy-drive-search-row{display:none!important}
 #app .drive-bp-check{position:absolute;top:5px;right:5px;width:18px;height:18px;border:1.5px solid #fff;background:#ffffffa0;color:white;border-radius:50%;display:grid;place-items:center}
 #app .drive-bp-file.chosen .drive-bp-check{background:#507cb3}
 #app .drive-bp-transfer{display:block;width:100%;margin-top:14px}
+
+/* 20261216-1018 approved backup navigation and compact facing transfer layout. */
+:root{
+ --drive-folder-mid:color-mix(in srgb,var(--gh-ink,#315783) 38%,var(--gh-selected,#86a9dd));
+ --drive-folder-light:color-mix(in srgb,var(--gh-selected,#86a9dd) 28%,white);
+ --drive-folder-deep:color-mix(in srgb,var(--gh-ink,#315783) 72%,var(--gh-selected,#86a9dd));
+}
+#app .drive-bp-tabs{border:1px solid var(--gh-border,#bfcfe4);border-radius:7px;overflow:hidden;margin:0 0 4px;padding:0;display:block;background:transparent}
+#app .drive-bp button.drive-bp-tab{display:block!important;width:100%!important;min-height:0!important;height:auto!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:var(--gh-ink,#315783)}
+#app .drive-bp button.drive-bp-tab.active{background:var(--gh-selected,#e0ebf8)!important}
+#app .drive-bp-tab-art,#app .drive-bp-head-art{display:block;width:100%;height:auto}
+#app .drive-bp-tab:not(.active) .drive-bp-tab-action{opacity:.56}
+#app .drive-bp-row{height:38px;min-height:38px;max-height:38px;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:0;border-bottom:1px solid #e1e5e9}
+#app .drive-bp .drive-bp-folder-art{flex:0 0 26px;width:26px;height:26px;min-height:0!important;min-width:0!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;display:grid;place-items:center;touch-action:manipulation;-webkit-touch-callout:none}
+#app .drive-bp-folder-art svg{width:26px;height:26px;display:block;overflow:visible}
+#app .drive-bp-folderbtn{height:100%;padding:0!important;align-items:center;display:flex}
+#app .drive-bp-name{line-height:1.2;font-size:14px}
+#app .drive-bp button.drive-bp-brand{flex:0 0 24px!important;width:24px!important;height:24px!important;max-width:24px!important;padding:1px!important}
+#app .drive-bp button.drive-bp-switch{margin-left:7px}
+#app .drive-bp-switch span{display:grid;place-items:center;color:#84909e}
+#app .drive-bp-switch.is-on span{color:#269d46}
+#app .drive-bp-switch span svg{width:15px!important;height:15px!important;display:block}
+#modal .drive-bp-palette{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#modal .drive-bp-color{display:flex;align-items:center;flex-direction:column;gap:3px;font-size:12px;min-width:0;padding:5px;background:transparent;box-shadow:none}
+#modal .drive-bp-color.active{border-color:var(--gh-ink,#315783);background:var(--gh-soft,#edf4ff)}
+#modal .drive-bp-color svg{width:39px;height:39px;display:block}
