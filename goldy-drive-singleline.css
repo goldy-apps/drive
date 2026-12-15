@@ -1,5 +1,5 @@
 /* Drive-only trial. Existing header grid, theme and business routing remain intact. */
-body[data-goldy-header-app="drive"] > header #goldy-onboarding .goldy-header-icons button svg {width:28px;height:28px;flex:none}
+
 /* Preserve the four-slot toolbar, allocating enough space to both real tools on narrow phones. */
 #app .tools {grid-template-columns:repeat(2,minmax(0,1.25fr)) repeat(2,minmax(0,.75fr))}
 #app .tools button {min-width:0;display:grid;justify-items:center;align-content:center;gap:4px;white-space:nowrap}
@@ -13,3 +13,17 @@ body[data-goldy-header-app="drive"] > header #goldy-onboarding .goldy-header-ico
 /* The existing brand stays left and spans both right-side rows. Its font can adapt without moving the group. */
 body[data-goldy-header-app="drive"] > header #goldy-onboarding .goldy-header-brand {min-width:0;white-space:nowrap}
 #app .tile .open b {display:block;min-width:0}
+
+/* Integrate the live Goldy chrome without changing Drive's actual routes or theme. */
+body[data-goldy-chrome-follow] > header{display:block;padding:0;border:0;background:transparent;z-index:501}
+body[data-goldy-chrome-follow] > header > [data-goldy-header-anchor]{width:100%;min-width:0}
+body[data-goldy-chrome-follow] #goldy-onboarding .goldy-header-brand{--goldy-fit-title:clamp(12px,3.5vw,16px)}
+body[data-goldy-chrome-follow] #app{padding:10px 14px calc(var(--goldy-nav-space,45px) + 12px + env(safe-area-inset-bottom,0px))}
+body[data-goldy-chrome-follow] .goldy-drive-search-row{display:flex;justify-content:flex-end;padding:4px 12px}
+body[data-drive-tab="Album"] .goldy-drive-search-row{display:none}
+body[data-goldy-chrome-follow] #searchButton{background:transparent;border:0;color:var(--gh-ink);font-size:24px;line-height:1;min-height:40px;min-width:40px}
+body[data-drive-tab="Album"] #app > .seg:first-child{margin-top:0}
+.album-actions{margin:8px 0}
+.album-actions > .row{gap:4px}
+.album-actions button{padding:7px 9px;font-size:13px}
+#goldy-release-version{display:block;box-sizing:border-box;width:100%;padding:10px 4px 8px;margin:0;text-align:center;white-space:nowrap;font-size:clamp(9px,2.8vw,12px);line-height:1.4;font-weight:400;color:var(--gh-ink);border-top:1px solid var(--gh-border)}
