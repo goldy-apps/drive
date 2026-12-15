@@ -25,7 +25,7 @@ export function createQuickSort(api){
  const top='<div class="qs-tools">'+[['all','全部','all'],['folder','相册','albums'],['heart','收藏','favorites'],['local','本地','local'],['cloud','云盘','cloud'],['undo','撤销','undo']].map(([g,l,a])=>button(g,l,a,(state.mode===a?'qs-active ':'')+(a==='undo'&&!state.undo.length?'qs-muted':''))).join('')+'</div>';
  const cells=names.map(n=>'<button type="button" class="qs-album" data-qs="assign" data-album="'+E(n)+'">'+icon('folder')+'<span>'+E(n)+'</span></button>').join('');
  const spaces=Array.from({length:Math.max(0,4-names.length)},()=>'<div class="qs-album qs-empty-slot" aria-hidden="true"></div>').join('');
- const bar='<div class="qs-album-bar"><div class="qs-scroll">'+cells+spaces+'</div><button type="button" class="qs-album qs-new" data-qs="new">'+icon('add')+'<span>新建相册</span>''</button></div>';
+ const bar='<div class="qs-album-bar"><div class="qs-scroll">'+cells+spaces+'</div><button type="button" class="qs-album qs-new" data-qs="new">'+icon('add')+'<span>新建相册</span></button></div>';
  const indicator='<div class="qs-indicator"><span>'+(i<0?0:i+1)+'/'+xs.length+'</span></div>';
  const stage='<div class="qs-stage">'+(x?'<div class="qs-photo" tabindex="0" aria-label="当前照片，可滑动或拖入相册">'+photo(x)+'</div>'+button('heart',x.favorite?'取消收藏':'收藏','favorite','qs-overlay qs-heart qs-icon-only'+(x.favorite?' qs-favorited':'')):'<div class="qs-no-photo">没有待整理的照片</div>')+'</div>';
  const footer='<div class="qs-foot">'+button('skip','跳过','next','qs-skip')+'<span class="qs-filename">'+E(x?.name||'')+'</span>'+button('trash','回收站'+(trashed().length?' ('+trashed().length+')':''),'trash','qs-trash')+'</div>';
