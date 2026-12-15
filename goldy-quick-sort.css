@@ -110,3 +110,7 @@ body.qs-open #toast{z-index:2401;bottom:calc(54px + env(safe-area-inset-bottom,0
 #goldy-quick-sort .qs-album-page-empty{grid-column:1/-1;text-align:center;padding:36px 0}
 
 #goldy-quick-sort .qs-media-error button{display:block;margin:7px auto 0;color:var(--gh-ink);font-size:11px;text-decoration:underline;padding:4px}
+
+#goldy-quick-sort :is(.qs-photo,.qs-album-cover,.qs-trash-preview){-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#goldy-quick-sort :is(.qs-photo,.qs-album-cover,.qs-trash-preview) img{pointer-events:none;-webkit-touch-callout:none;-webkit-user-drag:none}
+#goldy-quick-sort .qs-album-cover .drive-empty-cover-icon{stroke:var(--gh-ink,#789bc5);fill:none;stroke-width:1.5}

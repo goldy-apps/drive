@@ -7,6 +7,7 @@ const words={"照片与相册":"Photos & albums","视频":"Videos","文件":"Fil
 Object.assign(words,{'撤销记录无法保存到本机':'Could not save undo history on this device','没有可撤销的操作':'Nothing to undo','已恢复误删照片':'Deleted photo restored'});
 Object.assign(words,{'重新加载':'Reload','请拖到目标相册中央后松手':'Drop in the center of the target album'});
 Object.assign(words,{'移除':'Remove','选择':'Select','照片浏览':'Photo viewer','请先选择照片':'Select photos first','已从相册移除':'Removed from album'});
+Object.assign(words,{'相册名称最多4个汉字或等宽英文':'Album name: up to 4 Chinese characters or equivalent width in English','照片暂时无法显示，点击重新加载':'Photo unavailable. Tap to reload'});
 const patterns=[
 [/^回收站 \((\d+)\)$/,'Trash ($1)'],
 [/^(\d+)天$/,'$1d'],
