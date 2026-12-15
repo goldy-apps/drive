@@ -2,7 +2,7 @@ import {findImportMatch,checkpoint,bumpCover,pickCover} from './goldy-drive-impo
 import {readPhotoDate,photoSortTime} from './goldy-photo-date.js?v=20261215-2301';
 import {createQuickSort} from "./goldy-quick-sort.js?v=20261215-2312";
 import {t,localize,currentLanguage,setLanguage} from "./goldy-drive-language.js?v=20261215-2312";
-const VERSION='20261215-2312', $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal'), picker=$('#picker');
+const VERSION='20261215-2317', $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal'), picker=$('#picker');
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const userText=x=>'<span data-drive-user>'+esc(x)+'</span>';
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('goldy.album.'+k))??d}catch{return d}}, save=(k,v)=>localStorage.setItem('goldy.album.'+k,JSON.stringify(v));
@@ -108,6 +108,7 @@ function albumShortcutBar(sorter=false){const photos=items.filter(x=>media(x)&&!
 function fitShortcutLabels(root=app){if(!root?.querySelectorAll)root=app;for(const el of root.querySelectorAll('.drive-shortcut-label')){const name=el.querySelector('.drive-shortcut-name');if(!name)continue;el.style.fontSize='10.5px';for(let s=10.25;s>=6.75&&name.scrollWidth>name.clientWidth;s-=.25)el.style.fontSize=s+'px'}}
 window.addEventListener('resize',fitShortcutLabels);
 function albumFilterBar(){return '<div class="seg">'+['按时间','按相册','视频','收藏'].map(n=>n==='按时间'?'<button type="button" class="drive-time-sort '+(view===n?'active':'')+'" data-act="view" data-val="按时间" aria-label="'+esc(dateAscending?'按时间：从旧到新':'按时间：从新到旧')+'"><span>按时间</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20V4m-4 4 4-4 4 4M17 4v16m-4-4 4 4 4-4"/></svg></button>':btn(esc(n),'view',n,n===view?'active':'')).join('')+'</div>'}
+function pinAlbumShortcuts(){return localGallery()&&!detailId&&((view==='按时间'&&(!group||group===ALL_ALBUM))||(view==='按相册'&&group===ALL_ALBUM))}
 function albumPage(){if(source==='Cloud')return photoSources()+cloudPage();const list=visible().filter(media),display=detailItems(),x=display.find(y=>y.id===detailId);if(x)return detailViewer(x);if(detailId){detailId=null;detailHistory=false}const coverMode=view==='按相册'&&!group&&!selecting;return photoSources()+toolbar()+'<div class="album-filters">'+albumFilterBar()+'</div>'+albumShortcutBar()+(!coverMode?detailBar():'')+'<div class="album-photo-content">'+(coverMode?albumsView(list,source):dateGrid(display,source))+'</div>'+(!coverMode?detailDock():'')}
 function dateGrid(list,s){if(!list.length)return photoGrid([],s);const groups=new Map();[...list].sort(localGallery()&&view==='按时间'?dateCompare:latestPhotoFirst).forEach(x=>{const key=new Date(photoSortTime(x)).toLocaleDateString(currentLanguage()==='en'?'en-AU':'zh-CN',{year:'numeric',month:'long'});if(!groups.has(key))groups.set(key,[]);groups.get(key).push(x)});return [...groups].map(([k,l])=>`<h2>${esc(k)}</h2>${photoGrid(l,s)}`).join('')}
 function selectionBar(){return `<div class="card row">已选 ${selected.size} 项 ${btn('取消选择','select')} ${btn('全选','selectall')}${source==='Local'?btn('归入相册','assignselected'):''}${btn('收藏','favselected')}${source==='Local'?btn('移至回收站','trashselected','','danger'):btn('下载','downloadselected')}</div>`}
@@ -115,7 +116,25 @@ function storagePage(s){if(s==='Cloud')return cloudPage();if(category)return cat
 function categoryList(s){return dataset(s).filter(x=>(category==='trash'?x.deleted:isLive(x)&&(category==='favorites'?favorite(x,s):kind(x)===category))&&(!group||(x.groups||[]).includes(group))&&(!query||x.name.toLowerCase().includes(query.toLowerCase())))}
 function categoryPage(s){const m=modules.find(x=>x[0]===category),list=categoryList(s);return `<div class="row between">${btn('‹ 返回','category','')}<h1>${m?.[1]||''}</h1><span></span></div><div class="row">${s==='Local'&&!['trash','favorites'].includes(category)?btn('导入','import',category,'primary'):''}${s==='Local'&&['photos','videos'].includes(category)?btn('读取本地照片','localsync'):''}${s==='Local'&&category==='contacts'?btn('新建联系人','newcontact'):''}${s==='Local'&&category==='notes'?btn('新建笔记','newnote'):''}${s==='Local'&&category==='files'?btn('新建文件夹','newfolder'):''}</div>${category==='files'&&s==='Local'?`<p>${['',...load('folders',[])].map(n=>btn(n?userText(n):esc('全部文件'),'group',n,n===group?'primary':'')).join(' ')}</p>`:''}<div class="card" style="margin-top:12px">${list.length?list.map(x=>`<div class="listitem"><span>${media(x)?'▧':'▤'}</span><div class="grow"><b>${userText(x.name)}</b><br><small>${fmt(x.size)}${x.backupId?' · 已备份':''}</small></div>${category==='trash'?btn('恢复','restore',x.id)+btn('彻底删除','purge',x.id,'danger'):btn('查看','openitem',x.id)}</div>`).join(''):empty('暂无数据')}</div>`}
 function mePage(){return `<h1>我的</h1><div class="card"><h2>首版本地预览</h2><p>无需登录即可管理浏览器副本。Google Drive 只读连接需完成授权配置；统一账号可登录，云备份尚未开放。</p></div><div class="card">${btn('绑定网盘','connect')} ${btn('关于软件','about')}</div><p class="muted">当前浏览器仅保存导入的副本。清除浏览器数据会丢失这些副本；请保留原件，并在需要时导出。</p>`}
-function render(){const shortcut=app.querySelector('.drive-shortcut-scroll');if(shortcut)shortcutOffset=shortcut.scrollLeft;document.body.dataset.driveTab=tab;document.body.dataset.driveAlbumDetail=localGallery()&&!(view==='按相册'&&!group&&!selecting)?'1':'0';document.documentElement.style.setProperty('--drive-photo-cols',String(photoColumns));$('#nav').innerHTML=['Album','Local','Cloud','Me'].map(t=>`<button data-act="tab" data-val="${t}" class="${tab===t?'active':''}" ${tab===t?'aria-current="page"':''}><svg viewBox="0 0 24 24">${icons[t]}</svg>${t}</button>`).join('');renderPreservingPreviews(app,tab==='Album'?albumPage():tab==='Me'?mePage():storagePage(tab));document.body.dataset.driveFullPhoto=app.querySelector('.drive-full-photo')?'1':'0';localize(app);const newShortcut=app.querySelector('.drive-shortcut-scroll');if(newShortcut)newShortcut.scrollLeft=shortcutOffset;fitShortcutLabels();if(window.GoldyOnboardingAdapter)window.GoldyOnboardingAdapter.afterRender(currentLanguage())}
+
+// Measure the actual shared sticky header, including any native viewport inset.
+// Keep the real shortcut row in document flow; no duplicate drop targets.
+const shortcutHeader=document.querySelector('body > header');
+let shortcutTopFrame=0;
+function syncShortcutHeaderTop(){
+ if(document.body.dataset.drivePinShortcuts!=='1'||!shortcutHeader)return;
+ const bottom=Math.max(0,shortcutHeader.getBoundingClientRect().bottom);
+ const value=bottom+'px';
+ if(app.style.getPropertyValue('--drive-shortcut-top')!==value)app.style.setProperty('--drive-shortcut-top',value);
+}
+function queueShortcutHeaderTop(){if(shortcutTopFrame)return;shortcutTopFrame=requestAnimationFrame(()=>{shortcutTopFrame=0;syncShortcutHeaderTop()})}
+if(shortcutHeader&&typeof ResizeObserver==='function')new ResizeObserver(queueShortcutHeaderTop).observe(shortcutHeader);
+window.addEventListener('scroll',queueShortcutHeaderTop,{passive:true});
+window.addEventListener('resize',queueShortcutHeaderTop,{passive:true});
+window.visualViewport?.addEventListener('resize',queueShortcutHeaderTop,{passive:true});
+window.visualViewport?.addEventListener('scroll',queueShortcutHeaderTop,{passive:true});
+
+function render(){const shortcut=app.querySelector('.drive-shortcut-scroll');if(shortcut)shortcutOffset=shortcut.scrollLeft;document.body.dataset.driveTab=tab;document.body.dataset.driveAlbumDetail=localGallery()&&!(view==='按相册'&&!group&&!selecting)?'1':'0';document.documentElement.style.setProperty('--drive-photo-cols',String(photoColumns));$('#nav').innerHTML=['Album','Local','Cloud','Me'].map(t=>`<button data-act="tab" data-val="${t}" class="${tab===t?'active':''}" ${tab===t?'aria-current="page"':''}><svg viewBox="0 0 24 24">${icons[t]}</svg>${t}</button>`).join('');renderPreservingPreviews(app,tab==='Album'?albumPage():tab==='Me'?mePage():storagePage(tab));document.body.dataset.driveFullPhoto=app.querySelector('.drive-full-photo')?'1':'0';document.body.dataset.drivePinShortcuts=pinAlbumShortcuts()?'1':'0';syncShortcutHeaderTop();localize(app);const newShortcut=app.querySelector('.drive-shortcut-scroll');if(newShortcut)newShortcut.scrollLeft=shortcutOffset;fitShortcutLabels();if(window.GoldyOnboardingAdapter)window.GoldyOnboardingAdapter.afterRender(currentLanguage())}
 function activeSource(){return tab==='Album'?source:tab==='Cloud'?'Cloud':'Local'}function current(id){return dataset(activeSource()).find(x=>x.id===id)}
 
 let importBusy=false,trashDecision=null;
