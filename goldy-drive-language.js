@@ -9,6 +9,7 @@ Object.assign(words,{'重新加载':'Reload','请拖到目标相册中央后松�
 Object.assign(words,{'移除':'Remove','选择':'Select','照片浏览':'Photo viewer','请先选择照片':'Select photos first','已从相册移除':'Removed from album'});
 Object.assign(words,{'相册名称最多4个汉字或等宽英文':'Album name: up to 4 Chinese characters or equivalent width in English','照片暂时无法显示，点击重新加载':'Photo unavailable. Tap to reload'});
 Object.assign(words,{'目标相册不存在':'Album not found','部分照片移动成功，其余未保存':'Some photos moved; others were not saved','移动失败，请重试':'Move failed. Try again','已移除相册归属':'Removed from album','照片已无相册归属':'Photo is already unassigned','未选择有效照片':'No valid photos selected','按时间：从旧到新':'By date: oldest first','按时间：从新到旧':'By date: newest first'});
+Object.assign(words,{"选择照片":"Choose photos","导入历史":"Import history","暂无导入历史":"No import history","最近一次导入":"Latest import","历史导入记录":"Previous imports","末尾九张照片":"Last nine photos","末尾照片日期":"Last photo date","末尾参考日期":"Last reference date","末尾缩略图仅为选图进度参考，不代表此前所有照片均已导入。":"The last thumbnails are a selection checkpoint, not proof that all earlier photos were imported.","回收站照片导入确认":"Import photos in trash?","以下照片目前已在回收站，请问是否继续导入？":"These photos are currently in trash. Continue importing?","否，不导入":"No, skip","是，继续导入":"Yes, import","正在导入照片":"Importing photos","照片导入完成":"Import complete","选择：":"Selected: ","新增：":"Added: ","重复跳过：":"Duplicates: ","回收站未导入：":"Trash skipped: ","失败：":"Failed: ","导入历史无法保存，请检查本机空间":"Could not save import history. Check local storage."});
 const patterns=[
 [/^回收站 \((\d+)\)$/,'Trash ($1)'],
 [/^(\d+)天$/,'$1d'],
