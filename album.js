@@ -1,4 +1,4 @@
-const VERSION='20261215-1705', $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal'), picker=$('#picker');
+const VERSION='20261215-1811', $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal'), picker=$('#picker');
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('goldy.album.'+k))??d}catch{return d}}, save=(k,v)=>localStorage.setItem('goldy.album.'+k,JSON.stringify(v));
 const modules=[['photos','照片与相册','▧'],['videos','视频','▷'],['files','文件','▤'],['contacts','通讯录','♙'],['audio','录音','♫'],['notes','笔记','▣'],['favorites','收藏','♡'],['trash','最近删除','♲']];
