@@ -31,8 +31,8 @@ export function createQuickSort(api){
  function exit(){if(busy)return;cancel();root?.remove();root=null;state=null;document.body.classList.remove('qs-open');api.render();if(previousFocus?.isConnected)previousFocus.focus();else document.querySelector('[data-act="sort"]')?.focus()}
  function draw(){if(!root||!state)return;cancel();const old=root.querySelector('.qs-scroll');if(old)offset=old.scrollLeft;const xs=list();if(!xs.some(x=>x.id===state.id))choose(0);const x=current(),i=xs.findIndex(a=>a.id===state.id),names=ordered();
  const head='<div class="qs-head">'+button('back','返回','back','qs-icon-only')+'<strong>'+ (state.trash?'回收站':state.albumPage?'相册':'极速整理')+'</strong>'+button('close','关闭','exit','qs-close qs-icon-only')+'</div>';
- if(state.trash){root.innerHTML=head+trashMarkup();localize(root);return}
- if(state.albumPage){root.innerHTML=head+albumPageMarkup(names);localize(root);return}
+ if(state.trash){api.renderPreservingPreviews(root,head+trashMarkup());localize(root);return}
+ if(state.albumPage){api.renderPreservingPreviews(root,head+albumPageMarkup(names));localize(root);return}
  const top='<div class="qs-tools">'+[['all','全部','all'],['folder','相册','albums'],['heart','收藏','favorites'],['local','本地','local'],['cloud','云盘','cloud'],['undo','撤销','undo']].map(([g,l,a])=>button(g,l,a,(state.mode===a?'qs-active ':'')+(a==='undo'&&!state.undo.length&&!latestTrash()?'qs-muted':''))).join('')+'</div>';
  const bar=api.shortcutBar();
 
@@ -44,7 +44,7 @@ export function createQuickSort(api){
  if(state.panel==='rename'&&x){const [stem,ext]=splitName(x.name);panel=popup('重命名','<form data-form="rename"><div class="qs-rename-field"><input name="filename" aria-label="照片名称" value="'+E(stem)+'" maxlength="240" required><span>'+E(ext)+'</span></div><button type="submit">保存</button></form>')}
  if(state.panel==='new')panel='<div class="qs-popup"><form><div class="qs-popup-head"><strong>新建相册</strong>'+button('close','关闭','panelclose','qs-close qs-icon-only')+'</div><input name="album" aria-label="相册名称" placeholder="请输入相册名称" maxlength="80" required><button type="submit">创建</button></form></div>';
 
- root.innerHTML=head+top+bar+indicator+stage+footer+panel;localize(root);api.fitShortcutLabels(root);
+ api.renderPreservingPreviews(root,head+top+bar+indicator+stage+footer+panel);localize(root);api.fitShortcutLabels(root);
  const scroll=root.querySelector('.qs-scroll');scroll.scrollLeft=offset;scroll.addEventListener('scroll',()=>{offset=scroll.scrollLeft},{passive:true});if(state.panel==='new'||state.panel==='rename')root.querySelector('input')?.focus();
  }
 
