@@ -5,7 +5,20 @@ import UIKit
 @main
 struct GoldyLocalApp: App {
     var body: some Scene {
-        WindowGroup { LocalAlbumScreen() }
+        WindowGroup {
+            TabView {
+                LocalAlbumScreen()
+                    .tabItem { Label("本地照片", systemImage: "photo.on.rectangle") }
+                NavigationStack {
+                    VStack(spacing: 16) {
+                        Image(systemName: "icloud").font(.system(size: 44))
+                        Text("网络照片").font(.title2.bold())
+                        Text("云端照片与主动上传功能暂未接入。\n本地同步不会触发上传。")
+                            .multilineTextAlignment(.center).foregroundColor(.secondary)
+                    }.padding().navigationTitle("网络照片")
+                }.tabItem { Label("网络照片", systemImage: "icloud") }
+            }
+        }
     }
 }
 
@@ -206,7 +219,7 @@ struct LocalAlbumScreen: View {
                         Divider()
                         Label("禁止联网下载 iCloud 原件", systemImage: "lock.shield")
                             .font(.footnote).foregroundColor(blue)
-                        Text("应用不上传照片，不建立照片文件副本。仅按需在内存中显示；系统可能保留缓存。")
+                        Text("本地同步不上传照片，不建立照片文件副本。仅按需在内存中显示；系统可能保留缓存。")
                             .font(.footnote).foregroundColor(.secondary)
                     }
                     .padding(16).frame(maxWidth: .infinity, alignment: .leading)
