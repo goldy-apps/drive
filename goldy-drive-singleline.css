@@ -1,7 +1,7 @@
 /* Drive-only trial. Existing header grid, theme and business routing remain intact. */
 
 /* Preserve the four-slot toolbar, allocating enough space to both real tools on narrow phones. */
-#app .tools {grid-template-columns:repeat(2,minmax(0,1.25fr)) repeat(2,minmax(0,.75fr))}
+#app .tools {grid-template-columns:repeat(4,minmax(0,1fr))}
 #app .tools button {min-width:0;display:grid;justify-items:center;align-content:center;gap:4px;white-space:nowrap}
 #app .tools button .drive-tool-icon {display:block;width:24px;height:24px;stroke:var(--gh-ink,var(--gold));fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;margin:0}
 #app .tools button .drive-tool-label {display:block;color:inherit;font-size:inherit;line-height:1.45;margin:0;white-space:nowrap}
@@ -23,7 +23,25 @@ body[data-goldy-chrome-follow] .goldy-drive-search-row{display:flex;justify-cont
 body[data-drive-tab="Album"] .goldy-drive-search-row{display:none}
 body[data-goldy-chrome-follow] #searchButton{background:transparent;border:0;color:var(--gh-ink);font-size:24px;line-height:1;min-height:40px;min-width:40px}
 body[data-drive-tab="Album"] #app > .seg:first-child{margin-top:0}
-.album-actions{margin:8px 0}
-.album-actions > .row{gap:4px}
-.album-actions button{padding:7px 9px;font-size:13px}
 #goldy-release-version{display:block;box-sizing:border-box;width:100%;padding:10px 4px 8px;margin:0;text-align:center;white-space:nowrap;font-size:clamp(9px,2.8vw,12px);line-height:1.4;font-weight:400;color:var(--gh-ink);border-top:1px solid var(--gh-border)}
+
+/* Approved compact album toolbar; only image grids respond to pinch. */
+#app .album-sources,#app .album-filters .seg{padding:0;gap:4px;margin:0 0 4px;background:transparent}
+#app .album-sources>button,#app .album-filters .seg>button{font-size:12px;line-height:1.2;border:1px solid var(--gh-border);border-radius:6px;min-height:25px;height:25px;padding:0 2px;background:#fff;color:var(--gh-ink);box-shadow:none}
+#app .album-sources>button{height:27px;min-height:27px}
+#app .album-sources>button.active,#app .album-filters .seg>button.active{background:var(--ga-selected);color:var(--gh-ink);font-weight:600}
+#app .album-tools{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:0 0 4px}
+#app .album-tools>button{padding:3px 0;min-height:40px;gap:2px;font-size:12px;line-height:1.2;color:var(--gh-ink);border:0;box-shadow:none}
+#app .album-tools>button .drive-tool-icon{width:20px;height:20px}
+#app .album-tools>button .drive-tool-label{font-size:12px;line-height:1.2}
+#app .album-photo-content{touch-action:pan-y}
+#app .album-photo-content :is(.photos,.album-cover-grid){grid-template-columns:repeat(var(--drive-photo-cols,3),minmax(0,1fr));gap:2px}
+#app .album-photo-content .photo{border-radius:4px;min-height:0;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#app .album-photo-content .photo :is(img,video){pointer-events:none}
+#app .album-photo-content h2{font-size:12px;color:var(--gh-ink);margin:7px 0 4px}
+#app .album-cover-grid .albumCard{min-width:0;padding:3px;border-radius:5px}
+#app .album-cover-grid .albumCard b{font-size:11px;white-space:normal;padding:3px}
+#app .album-cover-grid .cover{border-radius:4px}
+html body[data-goldy-common-shell][data-goldy-chrome-follow] > #nav[data-goldy-main-nav]{position:fixed!important;inset:auto auto env(safe-area-inset-bottom,0px) 50%!important;transform:translateX(-50%)!important;height:45px!important;min-height:45px!important;max-height:45px!important;z-index:500!important}
+html body[data-goldy-common-shell][data-goldy-chrome-follow] > #nav[data-goldy-main-nav]::after{content:"";position:absolute;top:100%;left:0;right:0;height:env(safe-area-inset-bottom,0px);background:inherit;pointer-events:none}
+html body[data-goldy-chrome-follow] #app{padding-bottom:calc(var(--goldy-nav-space,45px) + 16px + env(safe-area-inset-bottom,0px))}
