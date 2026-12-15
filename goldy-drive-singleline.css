@@ -72,3 +72,30 @@ html body[data-goldy-chrome-follow][data-drive-album-detail="1"] #app{padding-bo
 #app .drive-detail-view-meta{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--gh-ink);padding:4px 0}
 #app .drive-detail-view-meta span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .drive-detail-ghost{position:fixed;pointer-events:none;width:70px;height:70px;object-fit:contain;transform:translate(-50%,-50%);z-index:600;border-radius:4px}
+
+/* Approved local album grid and full-screen photo viewer. */
+#app .drive-detail-header[hidden],#app .drive-detail-header button[hidden]{display:none!important}
+#app .drive-detail-header{min-height:26px}
+#app .drive-detail-header .drive-detail-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#app .drive-select-circle svg{fill:none;stroke:white;stroke-width:1.7}
+#app .drive-select-circle.is-favorite svg{fill:var(--goldy-theme-base,var(--gh-ink));stroke:white}
+#app .drive-select-circle svg .drive-checkmark{fill:none;stroke:white;stroke-width:2}
+html body[data-goldy-chrome-follow][data-drive-album-detail="1"] #app{padding-bottom:calc(var(--goldy-nav-space,45px) + 64px + env(safe-area-inset-bottom,0px))}
+#app .drive-detail-dock{height:51px;gap:8px}
+#app :is(.drive-detail-trash,.drive-detail-remove){width:64.5px;height:51px;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:0;border:0;border-radius:3px;background:transparent;box-shadow:none;font-size:13.5px;line-height:1.1;padding:0 0 1px}
+#app .drive-detail-remove{color:var(--gh-ink,#33568d)}
+#app :is(.drive-detail-trash,.drive-detail-remove) svg{width:28.8px;height:28.8px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#app :is(.drive-detail-trash,.drive-detail-remove).drive-drop-target{outline:1px solid currentColor}
+html body[data-drive-full-photo="1"]{overflow:hidden;overscroll-behavior:none}
+html body[data-drive-full-photo="1"] > :is(header,#nav,.goldy-drive-search-row){display:none!important}
+html body[data-drive-full-photo="1"] #app{position:fixed!important;inset:0!important;margin:0 auto!important;max-width:780px;width:100%;height:100dvh;min-height:0;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)!important;z-index:502;overflow:hidden;background:var(--goldy-page-bg,#f2f6fc)}
+#app .drive-full-photo{height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+#app .drive-full-photo .drive-detail-large{flex:1;min-height:0;height:auto;width:100%;border-radius:0;touch-action:none}
+#app .drive-full-photo .drive-detail-large>img,#app .drive-full-photo .drive-detail-large>video{width:100%;height:100%;min-width:0;min-height:0;object-fit:contain}
+#app .drive-full-photo .drive-detail-view-meta{flex:none;min-height:34px;display:flex;justify-content:center;align-items:center;padding:0 8px;font-size:12px;gap:3px}
+#app .drive-rename{flex:none;min-height:30px;width:30px;height:30px;display:grid;place-items:center;border:0;background:none;box-shadow:none;color:var(--gh-ink);padding:0}
+#app .drive-rename svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#app .drive-full-photo .drive-detail-dock{position:relative;inset:auto;left:auto;transform:none;width:100%;flex:none;border-bottom:1px solid var(--gh-border)}
+html body[data-drive-full-photo="1"] #goldy-release-version{display:none!important}
+#modal .drive-rename-field{flex-wrap:nowrap;margin-bottom:10px}
+#modal .drive-rename-field input{min-width:0;flex:1}
