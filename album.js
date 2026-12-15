@@ -1,5 +1,5 @@
-import {createQuickSort} from "./goldy-quick-sort.js?v=20261215-1919";
-const VERSION='20261215-1919', $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal'), picker=$('#picker');
+import {createQuickSort} from "./goldy-quick-sort.js?v=20261215-1938";
+const VERSION='20261215-1938', $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal'), picker=$('#picker');
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('goldy.album.'+k))??d}catch{return d}}, save=(k,v)=>localStorage.setItem('goldy.album.'+k,JSON.stringify(v));
 const modules=[['photos','照片与相册','▧'],['videos','视频','▷'],['files','文件','▤'],['contacts','通讯录','♙'],['audio','录音','♫'],['notes','笔记','▣'],['favorites','收藏','♡'],['trash','最近删除','♲']];
@@ -37,7 +37,15 @@ function chooseGroups(ids){const files=ids.length&&ids.every(id=>kind(items.find
 async function groupApply(ids,n){for(const id of ids){const x=items.find(y=>y.id===id);if(x)await put({...x,groups:[...new Set([...(x.groups||[]),n])]})}close();await refresh();toast('已归入相册')}
 async function softDelete(ids){for(const id of ids){let x=items.find(y=>y.id===id);if(x)await put({...x,deleted:Date.now()})}selected.clear();selecting=false;close();await refresh()}
 async function digest(x){let b=await x.blob.arrayBuffer();return [...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(n=>n.toString(16).padStart(2,'0')).join('')}
-const quickSort=createQuickSort({esc,load,save,media,thumb,toast,render,items:()=>items,albums:()=>albums,addAlbum:n=>{const next=[...albums,n];save('albums',next);albums=next},write:async(id,patch)=>{await tx('readwrite',store=>{const r=store.get(id);r.onsuccess=()=>{if(!r.result){r.transaction.abort();return}store.put({...r.result,...patch})}});items=await tx('readonly',store=>store.getAll())}});
+// Permanent cleanup is confined to already-trashed, imported media in the local DB.
+async function purgeSortTrash(selection=null){
+ const chosen=selection===null?null:new Map(selection),removed=[];
+ await tx('readwrite',store=>{const request=store.openCursor();request.onsuccess=()=>{const c=request.result;if(!c)return;const x=c.value,p=load('sortTrashRetention',null),valid=p&&['1','7','30','custom'].includes(p.mode)&&Number.isInteger(p.days)&&p.days>=1&&p.days<=3650&&(p.mode==='custom'||Number(p.mode)===p.days);
+ const eligible=media(x)&&Number.isFinite(x.deleted)&&x.deleted>0&&(chosen?chosen.has(x.id)&&chosen.get(x.id)===x.deleted:valid&&Date.now()-x.deleted>=p.days*86400000);
+ if(eligible){c.delete();removed.push(x.id)}c.continue()};});
+ items=await tx('readonly',store=>store.getAll());return removed;
+}
+const quickSort=createQuickSort({esc,load,save,media,thumb,toast,render,purgeExpired:()=>purgeSortTrash(),purgeSelected:ids=>purgeSortTrash(ids),items:()=>items,albums:()=>albums,addAlbum:n=>{const next=[...albums,n];save('albums',next);albums=next},write:async(id,patch)=>{await tx('readwrite',store=>{const r=store.get(id);r.onsuccess=()=>{if(!r.result){r.transaction.abort();return}store.put({...r.result,...patch})}});items=await tx('readonly',store=>store.getAll())}});
 function startSort(){if(source==='Cloud')return previewNotice('云端暂未开放');quickSort.open()}
 // Read-only access: no upload or automatic deletion.
 const DRIVE_SCOPE='https://www.googleapis.com/auth/drive.readonly';
@@ -111,4 +119,4 @@ app.addEventListener('touchcancel',()=>{cancelPhotoHold();pinch=null;suppressPho
 app.addEventListener('contextmenu',e=>{if(e.target.closest('.photo')&&tab==='Album'&&source==='Local')e.preventDefault()});
 app.addEventListener('click',e=>{if(Date.now()<suppressPhotoClickUntil&&e.target.closest('.photo,.albumCard')){e.preventDefault();e.stopImmediatePropagation()}},true);
 
-document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){e.preventDefault();act(b.dataset.act,b.dataset.val||'').catch(fail)}});$('#searchButton').onclick=()=>{let q=prompt('输入文件名搜索（留空清除）',query);if(q!==null){query=q.trim();render()}};if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});await refresh();
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){e.preventDefault();act(b.dataset.act,b.dataset.val||'').catch(fail)}});$('#searchButton').onclick=()=>{let q=prompt('输入文件名搜索（留空清除）',query);if(q!==null){query=q.trim();render()}};if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});await refresh();await quickSort.checkExpiry();document.addEventListener('visibilitychange',()=>{if(!document.hidden)quickSort.checkExpiry()});setInterval(()=>{if(!document.hidden)quickSort.checkExpiry()},60000);
