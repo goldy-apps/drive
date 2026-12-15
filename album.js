@@ -4,7 +4,7 @@ import {findImportMatch,checkpoint,bumpCover,pickCover} from './goldy-drive-impo
 import {readPhotoDate,photoSortTime} from './goldy-photo-date.js?v=20261215-2301';
 import {createQuickSort} from "./goldy-quick-sort.js?v=20261216-0038";
 import {t,localize,currentLanguage,setLanguage} from "./goldy-drive-language.js?v=20261216-0038";
-const VERSION='20261216-1018', $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal'), picker=$('#picker');
+const VERSION='20261216-1050', $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal'), picker=$('#picker');
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const userText=x=>'<span data-drive-user>'+esc(x)+'</span>';
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('goldy.album.'+k))??d}catch{return d}}, save=(k,v)=>localStorage.setItem('goldy.album.'+k,JSON.stringify(v));
@@ -71,7 +71,9 @@ function photoGrid(list,s){if(tab==='Album'&&s==='Local')return detailGrid(list,
 const emptyCoverIcon='<svg class="drive-empty-cover-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="17" height="18" rx="3"/><circle cx="8" cy="8" r="1.6"/><path d="m3 18 5-5 4 4 4-5 4 4M20 2v6m-3-3h6"/></svg>';
 function albumsView(list,s){let names=s==='Local'?sortedAlbumNames():['全部照片','个人收藏',...new Set(list.flatMap(x=>x.groups||[]))];return `<div class="grid album-cover-grid">${names.map(n=>{let sub=n==='全部照片'?list:n==='个人收藏'?list.filter(x=>favorite(x,s)):list.filter(x=>(x.groups||[]).includes(n));return `<button class="albumCard" data-act="group" data-val="${esc(n)}"><div class="cover">${(s==='Local'?albumCover(n,sub):sub[0])?thumb(s==='Local'?albumCover(n,sub):sub[0],s):emptyCoverIcon}</div><b>${['全部照片','个人收藏'].includes(n)?esc(n):userText(n)} <small>${sub.length}</small></b></button>`}).join('')}</div>`}
 function toolbar(){const svg=path=>'<svg class="drive-tool-icon" viewBox="0 0 24 24" aria-hidden="true">'+path+'</svg>';const tools=[['导入','import','media','<rect x="2" y="3" width="15" height="17" rx="2"/><circle cx="7" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 3-3M20 9v11m-3-3 3 3 3-3"/>'],['搜索','search','','<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>'],['新建相册','albumadd','','<path d="M3 7V5a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Zm5 6h8m-4-4v8"/>'],['极速整理','sort','','<path d="m3 20 12-12 3 3L6 23 3 20Zm10-10 3 3M7 2v6M4 5h6M19 1v6m-3-3h6M20 15v6m-3-3h6"/>']];return '<div class="tools album-tools">'+tools.map(([n,act,val,path])=>btn(svg(path)+'<span class="drive-tool-label">'+n+'</span>',act,val)).join('')+'</div>'}
-function photoSources(backup=false){return '<div class="seg album-sources">'+(backup?[['Local','本地'],['Cloud','云端']]:[['Local','本地照片'],['Cloud','网络照片']]).map(([v,n])=>btn(n,backup?'backup-source':'source',v,(backup?backupSource:source)===v?'active':'')).join('')+'</div>'}
+const sourceSwitchIcons={local:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M10 19h4"/>',cloud:'<path d="M6 19a5 5 0 0 1-.6-10 7 7 0 0 1 13.3 1.5A4.4 4.4 0 0 1 18 19Z"/>'};
+function sourceSwitch(entries,act,current){return '<div class="seg album-sources">'+entries.map(([value,label,icon])=>{const active=value===current;return '<button class="'+(active?'active':'')+'" data-act="'+act+'" data-val="'+esc(value)+'" aria-pressed="'+active+'"><svg class="drive-source-icon" viewBox="0 0 24 24" aria-hidden="true">'+sourceSwitchIcons[icon]+'</svg>'+esc(label)+'</button>'}).join('')+'</div>'}
+function photoSources(backup=false){return sourceSwitch(backup?[['Local','本地','local'],['Cloud','云端','cloud']]:[['Local','本地照片','local'],['Cloud','网络照片','cloud']],backup?'backup-source':'source',backup?backupSource:source)}
 const heartPath='<path d="M12 21S2 14 2 8.5C2 3 8 1 12 6c4-5 10-3 10 2.5C22 14 12 21 12 21Z"/>';
 const sharePath='<path d="M12 15V3m-4 4 4-4 4 4M7 10H4v11h16V10h-3"/>';
 const trashPath='<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>';
@@ -238,9 +240,7 @@ function bpColorSave(v){
 
 function bpTabs(){
  const tr=backupPreviewLabel;
- return '<div class="drive-bp-tabs">'+['cloud','local'].map(s=>{
- const cloud=s==='cloud',active=bpSource===s,label=tr(cloud?'网盘云端文件':'手机本地文件',cloud?'Cloud drive files':'Local phone files'),verb=tr(cloud?'下载':'上传',cloud?'Download':'Upload');
- return '<button class="drive-bp-tab'+(active?' active':'')+'" data-act="backup-preview-source" data-val="'+s+'" aria-pressed="'+active+'" aria-label="'+esc(label+' '+verb)+'"><svg viewBox="0 0 340 40" aria-hidden="true" class="drive-bp-tab-art"><g stroke="currentColor" fill="none" stroke-width="1.6">'+(cloud?'<path d="M12 27a6 6 0 0 1-1-12 9 9 0 0 1 17 2 5 5 0 0 1-1 10z"/>':'<rect x="13" y="8" width="13" height="24" rx="3"/><path d="M17 28H22"/>')+'</g><text x="39" y="20" dominant-baseline="central" font-size="14" fill="currentColor">'+esc(label)+'</text><g class="drive-bp-tab-action"><text x="309" y="'+(cloud?28:12)+'" dominant-baseline="central" text-anchor="end" font-size="13" fill="currentColor">'+esc(verb)+'</text><path d="'+(cloud?'M316 24H328L322 33Z':'M316 17H328L322 8Z')+'" fill="currentColor"/></g>'+(cloud?'<line x1="5" x2="335" y1="39.5" y2="39.5" stroke="#BBCBDD" stroke-width=".7"/>':'')+'</svg></button>'}).join('')+'</div>';
+ return sourceSwitch([['cloud',tr('网盘云端文件','Cloud drive files'),'cloud'],['local',tr('手机本地文件','Local phone files'),'local']],'backup-preview-source',bpSource);
 }
 function bpRecords(){
  if(bpFolder===null)return [];

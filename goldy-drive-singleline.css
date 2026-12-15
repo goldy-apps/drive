@@ -28,7 +28,9 @@ body[data-drive-tab="Album"] #app > .seg:first-child{margin-top:0}
 /* Approved compact album toolbar; only image grids respond to pinch. */
 #app .album-sources,#app .album-filters .seg{padding:0;gap:4px;margin:0 0 4px;background:transparent}
 #app .album-sources>button,#app .album-filters .seg>button{font-size:12px;line-height:1.2;border:1px solid var(--gh-border);border-radius:6px;min-height:25px;height:25px;padding:0 2px;background:#fff;color:var(--gh-ink);box-shadow:none}
-#app .album-sources>button{height:27px;min-height:27px}
+#app .album-sources>button{height:27px;min-height:27px;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}
+#app .album-sources>button .drive-source-icon{width:16px;height:16px;flex:0 0 16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#app .album-sources>button:not(.active){background:#eef0f2;color:#969ca5;border-color:#d7dbe0;font-weight:400;box-shadow:none}
 #app .album-sources>button.active,#app .album-filters .seg>button.active{background:var(--ga-selected);color:var(--gh-ink);font-weight:600}
 #app .album-tools{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:0 0 4px}
 #app .album-tools>button{padding:3px 0;min-height:40px;gap:2px;font-size:12px;line-height:1.2;color:var(--gh-ink);border:0;box-shadow:none}
