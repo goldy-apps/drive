@@ -220,3 +220,21 @@ body[data-drive-compact="1"] #app .drive-grid-top{display:flex!important;justify
 #app .drive-full-photo .drive-detail-share{order:1}
 #app .drive-full-photo .drive-detail-remove{order:2}
 #app .drive-full-photo .drive-detail-trash{order:3}
+
+/* 20261216-0916: isolated backup settings preview */
+.drive-bp{width:100%;min-width:0;color:var(--ga-deep,#73521d)}
+.drive-bp-heading,.drive-bp-head,.drive-bp-row{display:flex;align-items:center;gap:6px;min-width:0}
+.drive-bp-heading{justify-content:space-between}.drive-bp-heading h2{margin:0;text-align:center;font-size:18px}
+.drive-bp-heading button{border:0;background:transparent;padding:4px 8px;font-size:24px;line-height:1.1;color:inherit;min-width:30px}.drive-bp-heading button:last-child{color:#c84248}
+.drive-bp-note{font-size:11px;color:#6b7280;margin:8px 0 12px}
+.drive-bp-tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:14px}
+.drive-bp-tools button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;border:1px solid #eddfbc;border-radius:9px;background:#fff5df;color:#91671f;font-size:12px;white-space:nowrap;opacity:.8}
+.drive-bp-tools svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.drive-bp-head{justify-content:space-between;padding:7px 0;border-bottom:1px solid #e6e0d4;white-space:nowrap}.drive-bp-head small{font-size:11px;color:#777}
+.drive-bp-row{min-height:43px;border-bottom:1px solid #eee9df;padding:3px 0}
+.drive-bp-row>svg{width:23px;height:23px;flex:none}
+.drive-bp-name{flex:1;min-width:0;white-space:nowrap;font-size:clamp(10px,3.2vw,14px);overflow-x:auto;scrollbar-width:none;color:inherit}
+.drive-bp-row button.drive-bp-brand{flex:none;width:32px;height:32px;padding:3px;border:1px solid transparent;border-radius:7px;background:#f3f3f3;display:grid;place-items:center}
+.drive-bp-brand svg{width:24px;height:24px;filter:grayscale(1);opacity:.45}.drive-bp-row button.drive-bp-brand.is-on{background:#edf7ed;border-color:#83bd8c;opacity:1}.drive-bp-brand.is-on svg{filter:none;opacity:1}
+.drive-bp-row button.drive-bp-switch{box-sizing:border-box;flex:none;width:40px;height:24px;padding:3px;border:0;border-radius:20px;background:#bfc1c5;display:flex;align-items:center;justify-content:flex-start;margin-left:3px}
+.drive-bp-row button.drive-bp-switch.is-on{background:#34c759;justify-content:flex-end}.drive-bp-switch span{width:18px;height:18px;border-radius:100%;background:white;flex:none}

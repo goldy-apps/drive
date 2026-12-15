@@ -4,7 +4,7 @@ import {findImportMatch,checkpoint,bumpCover,pickCover} from './goldy-drive-impo
 import {readPhotoDate,photoSortTime} from './goldy-photo-date.js?v=20261215-2301';
 import {createQuickSort} from "./goldy-quick-sort.js?v=20261216-0038";
 import {t,localize,currentLanguage,setLanguage} from "./goldy-drive-language.js?v=20261216-0038";
-const VERSION='20261216-0038', $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal'), picker=$('#picker');
+const VERSION='20261216-0916', $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal'), picker=$('#picker');
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const userText=x=>'<span data-drive-user>'+esc(x)+'</span>';
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('goldy.album.'+k))??d}catch{return d}}, save=(k,v)=>localStorage.setItem('goldy.album.'+k,JSON.stringify(v));
@@ -177,8 +177,45 @@ const folderPlus='<path d="M50 37V63M37 50H63" stroke-width="3.5"/>';
 const folderPlain='<path d="M36 51H64" />';
 function folderCard(label,act,val,shape=folderPlain,raw=false){return '<button class="drive-backup-folder" data-act="'+act+'" data-val="'+esc(val)+'"><svg viewBox="0 0 100 85" aria-hidden="true"><path d="M5 16Q5 9 12 9H35L46 20H87Q95 20 95 28V70Q95 77 88 77H12Q5 77 5 70Z" fill="#cfab62"/><rect x="5" y="25" width="90" height="52" rx="6" fill="#f3dda8" stroke="#d5af65"/><g fill="none" stroke="#96702d" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">'+shape+'</g></svg><span '+(raw?'data-drive-user':'')+'>'+esc(label)+'</span></button>'}
 function backupRecords(){const xs=items.filter(isLive);if(backupSection==='photos')return xs.filter(media).filter(x=>!backupAlbum||backupAlbum===ALL_ALBUM||(backupAlbum==='个人收藏'?x.favorite:(x.groups||[]).includes(backupAlbum)));if(backupSection==='favorites')return xs.filter(x=>x.favorite);if(backupSection==='important')return xs.filter(x=>x.important);if(backupSection==='custom')return xs.filter(x=>x.backupFolder===backupAlbum);if(backupSection==='legacy')return xs.filter(x=>kind(x)==='files'&&(x.groups||[]).includes(backupAlbum));if(backupSection)return xs.filter(x=>kind(x)===backupSection);return items.slice()}
+
+/* Backup UI-only preview. No provider calls, tokens, persistence or upload jobs. */
+const backupPreviewChoices=new Map();
+function backupPreviewRows(){
+ const rows=backupDefs.map(([id,label])=>({id:'category:'+id,label,raw:false,icon:id==='favorites'?'heart':id==='important'?'star':'folder'}));
+ for(const n of albums)if(typeof n==='string'&&!virtualAlbums.includes(n))rows.push({id:'album:'+n,label:n,raw:true,icon:'folder'});
+ for(const f of backupFolders)if(f&&typeof f.id==='string'&&typeof f.name==='string')rows.push({id:'custom:'+f.id,label:f.name,raw:true,icon:'folder'});
+ for(const n of load('folders',[]))if(typeof n==='string')rows.push({id:'legacy:'+n,label:n,raw:true,icon:'folder'});
+ return [...new Map(rows.map(r=>[r.id,r])).values()];
+}
+function backupPreviewProviders(){const p=new URLSearchParams(location.search).get('backup-preview');return p==='google'?['google']:p==='baidu'?['baidu']:['google','baidu']}
+function backupPreviewChoice(id){if(!backupPreviewChoices.has(id))backupPreviewChoices.set(id,{google:false,baidu:false,auto:false});return backupPreviewChoices.get(id)}
+function backupPreviewLabel(zh,en){return currentLanguage()==='en'?en:zh}
+const backupPreviewIcons={
+ google:'<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#0F9D58" d="M17 5h13L11 38 4 26z"/><path fill="#F4B400" d="M17 5h13l14 25H31z"/><path fill="#4285F4" d="M11 38l7-12h26l-7 12z"/></svg>',
+ baidu:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M13 31C4 22 17 11 25 20L35 30C40 39 25 43 19 34" stroke="#168aff" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M13 30L29 13C37 5 46 20 34 28" stroke="#f34b4b" stroke-width="7" fill="none" stroke-linecap="round"/></svg>',
+ folder:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#D5AA48" d="M2 5h8l3 3h9v12H2z"/><rect x="2" y="9" width="20" height="11" rx="2" fill="#F2D89A"/></svg>',
+ heart:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#E65060" d="M12 21S2 15 2 8c0-6 7-7 10-2 3-5 10-4 10 2 0 7-10 13-10 13z"/></svg>',
+ star:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#D5AA48" d="m12 1 3.2 7.1 7.8.8-5.8 5.3 1.6 7.8-6.8-4-6.8 4 1.6-7.8L1 8.9l7.8-.8z"/></svg>'
+};
+function backupPreviewPage(){
+ const rows=backupPreviewRows(),providers=backupPreviewProviders(),all='*',tr=backupPreviewLabel;
+ const selected=(id,k)=>k!=='auto'&&providers.length===1?true:id===all?rows.length>0&&rows.every(r=>backupPreviewChoice(r.id)[k]):!!backupPreviewChoice(id)[k];
+ const action=(id,k)=>esc(JSON.stringify([id,k]));
+ const draw=r=>'<div class="drive-bp-row">'+backupPreviewIcons[r.icon]+'<span class="drive-bp-name" '+(r.raw?'data-drive-user':'')+'>'+esc(r.raw?r.label:t(r.label))+'</span>'+providers.map(p=>'<button class="drive-bp-brand'+(selected(r.id,p)?' is-on':'')+'" data-act="backup-preview-toggle" data-val="'+action(r.id,p)+'" aria-label="'+(p==='google'?'Google Drive':'百度网盘')+'" aria-pressed="'+selected(r.id,p)+'" '+(providers.length===1?'disabled':'')+'>'+backupPreviewIcons[p]+'</button>').join('')+'<button class="drive-bp-switch'+(selected(r.id,'auto')?' is-on':'')+'" role="switch" aria-checked="'+selected(r.id,'auto')+'" aria-label="'+esc(tr('自动备份：','Auto backup: ')+r.label)+'" data-act="backup-preview-toggle" data-val="'+action(r.id,'auto')+'"><span></span></button></div>';
+ const actions=[['上传','Upload','M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6'],['备份','Backup','M4 7c0-5 16-5 16 0s-16 5-16 0m0 0v6c0 5 16 5 16 0V7M4 13v6c0 5 16 5 16 0v-6'],['同步','Sync','M20 7a9 9 0 0 0-15-2L2 8m0-5v5h5m-3 9a9 9 0 0 0 15 2l3-3m0 5v-5h-5'],['恢复','Restore','M12 3v13m-5-5 5 5 5-5M4 15v6h16v-6']];
+ return '<section class="drive-bp"><div class="drive-bp-heading"><button data-act="backup-preview-close" aria-label="'+tr('返回','Back')+'">‹</button><h2>'+tr('备份设置','Backup settings')+'</h2><button data-act="backup-preview-close" aria-label="'+tr('关闭','Close')+'">×</button></div><p class="drive-bp-note">'+tr('交互预览 · 模拟网盘，仅测试设置，不上传文件。','Interactive preview · simulated drives; no files uploaded.')+'</p><div class="drive-bp-tools">'+actions.map(([zh,en,d])=>'<button disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>'+tr(zh,en)+'</button>').join('')+'</div><div class="drive-bp-head"><b>'+tr('自定义备份','Custom backup')+'</b><small>'+tr('自动备份','Auto backup')+'</small></div>'+draw({id:all,label:tr('全部','All'),icon:'folder',raw:true})+rows.map(draw).join('')+'</section>';
+}
+function toggleBackupPreview(v){
+ const [id,k]=JSON.parse(v),rows=backupPreviewRows(),providers=backupPreviewProviders();
+ if(!['google','baidu','auto'].includes(k)||k!=='auto'&&(!providers.includes(k)||providers.length===1))return;
+ const targets=id==='*'?rows:rows.filter(r=>r.id===id);
+ if(!targets.length)return;
+ const next=!targets.every(r=>backupPreviewChoice(r.id)[k]);for(const r of targets)backupPreviewChoice(r.id)[k]=next;
+ show(backupPreviewPage());
+}
+
 function backupActions(){return '<div class="drive-backup-actions">'+btn('备份到本地','backup-create','Local')+btn('备份到云盘','backup-create','Cloud')+btn('从本地恢复','backup-restore','Local')+btn('从云盘恢复','backup-restore','Cloud')+'</div>'}
-function backupPage(){const tabs=photoSources(true);if(backupSource==='Cloud')return tabs+'<div class="card"><h2>个人云盘备份</h2><p>通过系统分享保存备份到个人云盘，或从文件选择器选取云盘备份。当前直接网盘连接仅支持读取。</p>'+btn('绑定网盘','connect')+'</div>'+backupActions();
+function backupPage(){const tabs=photoSources(true);if(backupSource==='Cloud')return tabs+'<div class="card"><h2>个人云盘备份</h2><p>通过系统分享保存备份到个人云盘，或从文件选择器选取云盘备份。当前直接网盘连接仅支持读取。</p>'+btn('绑定网盘','connect')+btn(backupPreviewLabel('备份设置（预览）','Backup settings (preview)'),'backup-preview-open')+'</div>'+backupActions();
  if(!backupSection)return tabs+'<div class="drive-backup-grid">'+backupDefs.map(([id,label,shape])=>folderCard(label,'backup-open',id,shape)).join('')+backupFolders.filter(x=>!x.parent).map(x=>folderCard(x.name,'backup-folder',x.id,folderPlain,true)).join('')+folderCard('新建文件夹','backup-new','',folderPlus)+'</div>'+backupActions();
  const name=backupSection==='custom'?backupFolders.find(f=>f.id===backupAlbum)?.name:backupSection==='legacy'?backupAlbum:backupDefs.find(x=>x[0]===backupSection)?.[1];
  const top=tabs+'<div class="row between drive-backup-heading">'+btn('‹ 返回','backup-back')+'<h2>'+((backupSection==='custom'||backupSection==='legacy')?userText(name||''):esc(name||''))+'</h2><span></span></div>';
@@ -201,6 +238,9 @@ async function applyBackup(){if(backupBusy||!restorePrepared)return;backupBusy=t
  save('folders',[...new Set([...load('folders',[]),...(Array.isArray(meta.legacyFolders)?meta.legacyFolders.filter(n=>typeof n==='string'):[])])]);restorePrepared=null;close();await refresh();toast('已恢复 '+fresh.length+' 项；已有 '+(records.length-fresh.length)+' 项未覆盖')
  }finally{backupBusy=false}}
 async function backupAct(a,v){if(backupBusy)return;switch(a){
+ case 'backup-preview-open':show(backupPreviewPage());break;
+ case 'backup-preview-close':close();break;
+ case 'backup-preview-toggle':toggleBackupPreview(v);break;
  case 'backup-source':group='';backupSource=v==='Cloud'?'Cloud':'Local';save('backupSourceV1',backupSource);backupSection=backupAlbum='';render();break;
  case 'backup-open':group='';backupSection=v;backupAlbum='';render();break;
  case 'backup-album':backupAlbum=v;render();break;
