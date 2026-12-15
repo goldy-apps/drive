@@ -51,7 +51,7 @@ html body[data-goldy-chrome-follow] #app{padding-bottom:calc(var(--goldy-nav-spa
 #app .drive-empty-import:focus-visible{outline:2px solid var(--gh-ink);outline-offset:2px}
 
 /* Album detail only: full-width floating action row and separate favorite control. */
-body[data-drive-album-detail="1"] #app{padding-bottom:calc(var(--goldy-nav-space,45px) + 48px + env(safe-area-inset-bottom,0px))}
+html body[data-goldy-chrome-follow][data-drive-album-detail="1"] #app{padding-bottom:calc(var(--goldy-nav-space,45px) + 48px + env(safe-area-inset-bottom,0px))}
 #app .drive-detail-header{display:flex;align-items:center;gap:5px;margin:4px 0;color:var(--gh-ink);font-size:13px}
 #app .drive-detail-header button{min-height:26px;height:26px;padding:0 4px;font-size:11px;white-space:nowrap;border-radius:6px;background:var(--goldy-page-bg,#fff);border:1px solid var(--gh-border);color:var(--gh-ink)}
 #app .drive-detail-header .drive-detail-back{width:29px;flex:none;font-size:9px}
