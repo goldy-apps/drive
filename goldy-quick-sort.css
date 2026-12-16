@@ -114,3 +114,12 @@ body.qs-open #toast{z-index:2401;bottom:calc(54px + env(safe-area-inset-bottom,0
 #goldy-quick-sort :is(.qs-photo,.qs-album-cover,.qs-trash-preview){-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #goldy-quick-sort :is(.qs-photo,.qs-album-cover,.qs-trash-preview) img{pointer-events:none;-webkit-touch-callout:none;-webkit-user-drag:none}
 #goldy-quick-sort .qs-album-cover .drive-empty-cover-icon{stroke:var(--gh-ink,#789bc5);fill:none;stroke-width:1.5}
+
+/* Compact sorter dialogs; preserve scrolling lists and destructive confirmations. */
+#goldy-quick-sort .qs-popup>form,#goldy-quick-sort .qs-popup>div{width:min(100%,228px);padding:9px 10px;border-radius:10px;max-height:calc(100% - 16px);overflow:auto;background:var(--goldy-page-bg,#fff)}
+#goldy-quick-sort .qs-popup-head{margin-bottom:7px;font-size:13px}
+#goldy-quick-sort .qs-popup-head button{width:28px;height:28px;min-height:0;min-width:0;border:0;background:transparent;box-shadow:none;padding:4px}
+#goldy-quick-sort .qs-popup-head button svg{width:14px;height:14px}
+#goldy-quick-sort .qs-name-inline{display:flex;gap:5px;align-items:center}
+#goldy-quick-sort .qs-name-inline input{margin:0;flex:1;min-width:0;width:0;height:30px;padding:4px 7px;font-size:16px}
+#goldy-quick-sort .qs-name-inline button[type=submit]{width:auto;min-height:30px;height:30px;padding:4px 6px;font-size:12px;white-space:nowrap;border-radius:5px}

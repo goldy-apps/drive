@@ -42,10 +42,10 @@ export function createQuickSort(api){
  const footer='<div class="qs-foot">'+'<div aria-hidden="true"></div>'+'<div class="qs-name-row"><span class="qs-filename" data-drive-user>'+E(x?.name||'')+'</span>'+(x?button('pencil','重命名','rename','qs-rename qs-icon-only'):'')+'</div>'+button('trash','回收站'+(trashed().length?' ('+trashed().length+')':''),'trash','qs-trash')+'</div>';
  let panel='';
  if(state.panel==='rename'&&x){const [stem,ext]=splitName(x.name);panel=popup('重命名','<form data-form="rename"><div class="qs-rename-field"><input name="filename" aria-label="照片名称" value="'+E(stem)+'" maxlength="240" required><span>'+E(ext)+'</span></div><button type="submit">保存</button></form>')}
- if(state.panel==='new')panel='<div class="qs-popup"><form><div class="qs-popup-head"><strong>新建相册</strong>'+button('close','关闭','panelclose','qs-close qs-icon-only')+'</div><input name="album" aria-label="相册名称" placeholder="请输入相册名称" maxlength="80" required><button type="submit">创建</button></form></div>';
+ if(state.panel==='new')panel='<div class="qs-popup"><form><div class="qs-popup-head"><strong>新建相册</strong>'+button('close','关闭','panelclose','qs-close qs-icon-only')+'</div><div class="qs-name-inline"><input name="album" aria-label="相册名称" placeholder="请输入相册名称" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" required><button type="submit">确认 ✓</button></div></form></div>';
 
  api.renderPreservingPreviews(root,head+top+bar+indicator+stage+footer+panel);localize(root);api.fitShortcutLabels(root);
- const scroll=root.querySelector('.qs-scroll');scroll.scrollLeft=offset;scroll.addEventListener('scroll',()=>{offset=scroll.scrollLeft},{passive:true});if(state.panel==='new'||state.panel==='rename')root.querySelector('input')?.focus();
+ const scroll=root.querySelector('.qs-scroll');scroll.scrollLeft=offset;scroll.addEventListener('scroll',()=>{offset=scroll.scrollLeft},{passive:true});if(state.panel==='rename')root.querySelector('input')?.focus({preventScroll:true});
  }
 
  function albumPageMarkup(names){

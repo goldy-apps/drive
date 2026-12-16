@@ -338,3 +338,27 @@ body[data-drive-compact="1"] #app .drive-grid-top{display:flex!important;justify
 #app .drive-smart-tile.picked{outline:2px solid var(--gh-ink)}
 #app .drive-smart-actions{display:flex;gap:5px;align-items:center}
 #smartRefPicker{display:block;width:100%;max-width:100%;margin:8px 0}
+
+/* 20261217-0743: approved album grid controls and compact business dialogs. */
+#app .drive-detail-header{margin:23px 0 1px;gap:8px;min-height:32px;align-items:center}
+#app .drive-detail-header .drive-detail-title{font-size:26px;font-weight:750;line-height:1.2;flex:0 1 auto}
+#app .drive-detail-header button.drive-album-edit{display:grid;place-items:center;width:32px;height:32px;padding:5px;flex:none;background:transparent;border:0;box-shadow:none}
+#app .drive-album-edit svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#app .drive-detail-header [data-act="detailall"]{margin-left:auto}
+#app .album-photo-content h2:first-child{margin-top:4px}
+#app .drive-detail-dock:not(.drive-full-photo .drive-detail-dock){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:0 5px}
+#app .drive-detail-dock:not(.drive-full-photo .drive-detail-dock)>button{width:100%;min-width:0;height:51px;justify-content:center;gap:2px;font-size:12px}
+#app .drive-detail-dock .drive-detail-add{border:0;background:transparent;box-shadow:none;color:var(--gh-ink);display:flex;flex-direction:column;align-items:center;padding:0;line-height:1.1}
+#app .drive-detail-dock:not(.drive-full-photo .drive-detail-dock)>button svg{width:25px;height:25px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#modal{box-sizing:border-box;width:min(76vw,340px);max-width:calc(100vw - 24px);max-height:var(--drive-dialog-max,80dvh);padding:10px 12px;border-radius:10px;position:fixed;top:var(--drive-dialog-top,50%);left:50%;right:auto;bottom:auto;margin:0;transform:translate(-50%,-50%);overscroll-behavior:contain}
+#modal>.row.between:first-child{flex-wrap:nowrap;gap:5px;margin-bottom:7px}
+#modal>.row.between:first-child h2{font-size:13px;line-height:1.3;font-weight:650;margin:0;overflow-wrap:anywhere}
+#modal>.row.between:first-child button[data-act="close"]{width:28px;height:28px;min-width:0;min-height:0;flex:none;padding:0;border:0;border-radius:5px;box-shadow:none;background:transparent;color:var(--gh-ink);font-size:13px}
+#modal.drive-compact-import{width:min(210px,calc(100vw - 24px));padding:9px 10px}
+#modal.drive-compact-name{width:min(228px,calc(100vw - 24px));padding:9px 10px}
+#modal .drive-name-inline{display:flex;align-items:center;gap:5px}
+#modal .drive-name-inline input{margin:0;width:0;flex:1;min-width:0;height:30px;font-size:16px;padding:4px 7px;border-radius:5px}
+#modal .drive-name-inline button,#modal .drive-import-entry button{font-size:12px;line-height:16px;min-height:30px;height:30px;min-width:0;padding:4px 6px;border-radius:5px;white-space:nowrap}
+#modal .drive-import-entry{margin-top:0;gap:6px}
+#modal .drive-import-entry button{flex:1}
+#modal:has(.drive-crop-stage),#modal:has(.drive-import-nine){width:min(94vw,510px)}
