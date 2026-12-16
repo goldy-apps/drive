@@ -1,9 +1,18 @@
 // Immersive local-photo viewer. No original image bytes or metadata are changed.
 export function immersiveViewer(app,{clearGesture,step,exit}){
- let id=null,scale=1,x=0,y=0,hidden=false,gesture=null,blockUntil=0;
+ let id=null,scale=1,x=0,y=0,hidden=false,gesture=null,blockUntil=0,sampleImage=null,sample=null;
  const stage=()=>app.querySelector('.drive-full-photo.is-immersive .drive-detail-large');
  const image=()=>stage()?.querySelector('img');
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ function favoriteContrast(s,im,w,h){
+  const fav=s.closest('.drive-full-photo').querySelector('.drive-view-favorite');
+  if(!fav||!im.naturalWidth||!im.naturalHeight)return;
+  if(sampleImage!==im||!sample){sampleImage=im;try{const c=document.createElement('canvas');c.width=c.height=32;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(im,0,0,32,32);sample=ctx.getImageData(0,0,32,32).data}catch{sample=null}}
+  const r=s.getBoundingClientRect(),b=fav.getBoundingClientRect(),fit=Math.min(w/im.naturalWidth,h/im.naturalHeight);
+  const u=(b.left+b.width/2-r.left-w/2-x)/(im.naturalWidth*fit*scale)+.5,v=(b.top+b.height/2-r.top-h/2-y)/(im.naturalHeight*fit*scale)+.5;
+  let dark=false;if(sample&&u>=0&&u<1&&v>=0&&v<1){const i=(Math.min(31,Math.floor(v*32))*32+Math.min(31,Math.floor(u*32)))*4,a=sample[i+3]/255;const l=(.2126*sample[i]+.7152*sample[i+1]+.0722*sample[i+2])*a+250*(1-a);dark=l<110}
+  fav.style.setProperty('--drive-fav-ink',dark?'#ffffff':'#161616');fav.style.setProperty('--drive-fav-bg',dark?'#00000066':'#ffffffb8');
+ }
  function paint(){
   const s=stage(),im=image();if(!s||!im)return;
   const w=s.clientWidth,h=s.clientHeight;
@@ -13,10 +22,10 @@ export function immersiveViewer(app,{clearGesture,step,exit}){
    x=clamp(x,-mx,mx);y=clamp(y,-my,my);
   }
   im.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')';
-  s.closest('.drive-full-photo').style.setProperty('--drive-fav-scale',String(Math.min(1.45,1+(scale-1)*.15)));
+  s.closest('.drive-full-photo').style.setProperty('--drive-fav-scale',String(Math.min(1.45,1+(scale-1)*.15)));favoriteContrast(s,im,w,h);
  }
  function update(){
-  const s=stage(),next=s?.dataset.dragId||null;if(next!==id){id=next;scale=1;x=y=0;hidden=false;gesture=null}
+  const s=stage(),next=s?.dataset.dragId||null;if(next!==id){id=next;scale=1;x=y=0;hidden=false;gesture=null;sampleImage=null;sample=null}
   if(!s)return;
   s.closest('.drive-full-photo').classList.toggle('controls-hidden',hidden);
   image()?.addEventListener('load',paint,{once:true});paint();

@@ -377,7 +377,7 @@ body[data-drive-compact="1"] #app .drive-grid-top{display:flex!important;justify
 #app .drive-full-photo.is-immersive .drive-detail-view-meta>span{font-size:clamp(10px,3.2vw,15px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #app .drive-full-photo.is-immersive .drive-detail-view-meta .drive-rename{flex:0 0 30px;width:30px;height:38px;min-height:38px}
 #app .drive-full-photo.is-immersive .drive-view-favorite{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 52px);z-index:4}
-#app .drive-full-photo.is-immersive .drive-view-favorite .drive-detail-heart{position:static;width:44px;height:44px;color:#161616;background:#ffffffb8;border-radius:50%;transform:scale(var(--drive-fav-scale,1));transform-origin:top right}
+#app .drive-full-photo.is-immersive .drive-view-favorite .drive-detail-heart{position:static;width:44px;height:44px;color:var(--drive-fav-ink,#161616);background:var(--drive-fav-bg,#ffffffb8);border-radius:50%;transform:scale(var(--drive-fav-scale,1));transform-origin:top right}
 #app .drive-full-photo.is-immersive .drive-view-favorite .drive-detail-heart svg{width:23px;height:23px}
 #app .drive-full-photo.is-immersive .drive-view-favorite .drive-detail-heart.is-favorite{color:var(--goldy-theme-base,var(--gh-ink,#33568d))}
 #app .drive-full-photo.is-immersive .drive-view-bottom{position:absolute;z-index:4;bottom:env(safe-area-inset-bottom,0px);left:0;right:0;display:flex;flex-direction:column;gap:3px}
