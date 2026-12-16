@@ -27,5 +27,5 @@ export async function imageFeature(blob){
   const ratio=img.naturalWidth/img.naturalHeight;if(!Number.isFinite(ratio)||ratio<=0)return null;
   const canvas=document.createElement('canvas');canvas.width=9;canvas.height=8;const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)return null;
   ctx.fillStyle='#fff';ctx.fillRect(0,0,9,8);ctx.drawImage(img,0,0,9,8);const p=ctx.getImageData(0,0,9,8);return pixelFeature(p.data,9,8,ratio);
- }catch{return null}finally{img?.close?.();if(url)URL.revokeObjectURL(url)}
+ }catch{return null}finally{if(img){img.onload=null;img.onerror=null;img.removeAttribute('src')}if(url)URL.revokeObjectURL(url)}
 }
