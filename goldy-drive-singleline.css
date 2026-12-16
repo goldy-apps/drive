@@ -362,3 +362,21 @@ body[data-drive-compact="1"] #app .drive-grid-top{display:flex!important;justify
 #modal .drive-import-entry{margin-top:0;gap:6px}
 #modal .drive-import-entry button{flex:1}
 #modal:has(.drive-crop-stage),#modal:has(.drive-import-nine){width:min(94vw,510px)}
+
+/* 20261217-1010: source tabs retain the original 27px height and 6px radius. */
+#app .drive-photo-sources>button{display:flex;align-items:center;justify-content:center;min-width:0}
+#app .drive-photo-sources .drive-source-inner{display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;line-height:1.2}
+#app .drive-photo-sources .drive-source-icon{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#app .drive-photo-sources .drive-source-direction{width:9px;height:9px;flex:none;fill:currentColor}
+#app .drive-photo-sources>button:not(.active){background:#ECEDEF;color:#858A92;border-color:#CDD1D6;box-shadow:none}
+#app .drive-photo-sources>button.active{background:var(--ga-selected);color:var(--gh-ink);border-color:var(--gh-border)}
+#modal:has(.drive-bind-panel){width:min(240px,calc(100vw - 24px));padding:12px}
+#modal .drive-bind-panel>.row.between{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}
+#modal .drive-bind-panel h2{font-size:14px;margin:0;color:var(--gh-ink)}
+#modal .drive-bind-panel [data-act="close"]{color:#b83f46;background:transparent;border:0;box-shadow:none}
+#modal .drive-bind-provider{display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;width:100%;background:var(--ga-white,#fff);border:1px solid var(--gh-border);color:var(--gh-ink);border-radius:6px;font-weight:600}
+#modal .drive-provider-logo{width:24px;height:24px;flex:none}
+#modal .drive-bind-chevron{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6}
+#modal .drive-bind-status{font-size:11px;margin:6px 0 0;color:var(--muted);text-align:center}
+#modal .drive-bind-status:empty{display:none}
+#app .drive-cloud-favorite{position:absolute;top:4px;right:4px;color:var(--gh-ink);pointer-events:none}
