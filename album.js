@@ -1,10 +1,11 @@
+import {renderMePage} from './goldy-drive-me.js?v=20261217-0013';
 import {makeBackup,readBackup} from './goldy-drive-backup.js?v=20261216-0038';
 import {attachPhotoCrop} from './goldy-photo-crop.js?v=20261215-2333';
 import {findImportMatch,checkpoint,bumpCover,pickCover} from './goldy-drive-import.js?v=20261215-2312';
 import {readPhotoDate,photoSortTime} from './goldy-photo-date.js?v=20261215-2301';
 import {createQuickSort} from "./goldy-quick-sort.js?v=20261216-0038";
 import {t,localize,currentLanguage,setLanguage} from "./goldy-drive-language.js?v=20261216-0038";
-const VERSION='20261216-1018', $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal'), picker=$('#picker');
+const VERSION='20261217-0013', $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal'), picker=$('#picker');
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const userText=x=>'<span data-drive-user>'+esc(x)+'</span>';
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('goldy.album.'+k))??d}catch{return d}}, save=(k,v)=>localStorage.setItem('goldy.album.'+k,JSON.stringify(v));
@@ -148,7 +149,7 @@ function selectionBar(){return `<div class="card row">已选 ${selected.size} �
 function storagePage(s){if(s==='Cloud')return cloudPage();if(category)return categoryPage(s);let total=dataset(s).filter(isLive).reduce((n,x)=>n+x.size,0);return `<h1>${s==='Local'?'本地空间':'云端空间'}</h1><div class="card"><div class="row between"><b>${s==='Local'?'软件内本地数据':connected()?'Google Drive · 已授权':'未连接云盘'}</b><small>${fmt(total)}</small></div><p class="muted">${s==='Local'?'仅显示已导入软件的数据；不是系统全部文件。':'原文件存放在个人云盘。'}</p><div class="row">${btn('读取本地照片','localsync','','primary')}</div></div><div class="grid">${layouts[s].map(k=>{let m=modules.find(x=>x[0]===k);if(!m)return '';let n=dataset(s).filter(x=>k==='trash'?x.deleted:isLive(x)&&(k==='favorites'?favorite(x,s):kind(x)===k)).length;return `<div class="tile"><button class="remove" data-act="hideModule" data-val="${k}" aria-label="隐藏${m[1]}">−</button><button class="open" data-act="category" data-val="${k}"><span style="font-size:25px;color:var(--gold)">${m[2]}</span><br><b>${m[1]}</b><br><small>${n} 项</small></button></div>`}).join('')}</div><div class="plusline">${btn('+','addModule')}</div>`}
 function categoryList(s){return dataset(s).filter(x=>(category==='trash'?x.deleted:isLive(x)&&(category==='favorites'?favorite(x,s):kind(x)===category))&&(!group||(x.groups||[]).includes(group))&&(!query||x.name.toLowerCase().includes(query.toLowerCase())))}
 function categoryPage(s){const m=modules.find(x=>x[0]===category),list=categoryList(s);return `<div class="row between">${btn('‹ 返回','category','')}<h1>${m?.[1]||''}</h1><span></span></div><div class="row">${s==='Local'&&!['trash','favorites'].includes(category)?btn('导入','import',category,'primary'):''}${s==='Local'&&['photos','videos'].includes(category)?btn('读取本地照片','localsync'):''}${s==='Local'&&category==='contacts'?btn('新建联系人','newcontact'):''}${s==='Local'&&category==='notes'?btn('新建笔记','newnote'):''}${s==='Local'&&category==='files'?btn('新建文件夹','newfolder'):''}</div>${category==='files'&&s==='Local'?`<p>${['',...load('folders',[])].map(n=>btn(n?userText(n):esc('全部文件'),'group',n,n===group?'primary':'')).join(' ')}</p>`:''}<div class="card" style="margin-top:12px">${list.length?list.map(x=>`<div class="listitem"><span>${media(x)?'▧':'▤'}</span><div class="grow"><b>${userText(x.name)}</b><br><small>${fmt(x.size)}${x.backupId?' · 已备份':''}</small></div>${category==='trash'?btn('恢复','restore',x.id)+btn('彻底删除','purge',x.id,'danger'):btn('查看','openitem',x.id)}</div>`).join(''):empty('暂无数据')}</div>`}
-function mePage(){return `<h1>我的</h1><div class="card"><h2>首版本地预览</h2><p>无需登录即可管理浏览器副本。Google Drive 只读连接需完成授权配置；统一账号可登录，云备份尚未开放。</p></div><div class="card">${btn('绑定网盘','connect')} ${btn('关于软件','about')}</div><p class="muted">当前浏览器仅保存导入的副本。清除浏览器数据会丢失这些副本；请保留原件，并在需要时导出。</p>`}
+function mePage(){return renderMePage(currentLanguage())}
 
 // Measure the actual shared sticky header, including any native viewport inset.
 // Keep the real shortcut row in document flow; no duplicate drop targets.
