@@ -6,7 +6,8 @@ import {sameBytes,findImportMatch,checkpoint,bumpCover,pickCover} from './goldy-
 import {readPhotoDate,photoSortTime} from './goldy-photo-date.js?v=20261215-2301';
 import {createQuickSort} from "./goldy-quick-sort.js?v=20261217-0743";
 import {t,localize,currentLanguage,setLanguage} from "./goldy-drive-language.js?v=20261217-1010";
-const VERSION='20261217-1010', $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal'), picker=$('#picker');
+const VERSION='20261217-1040', $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal'), picker=$('#picker');
+const at=(zh,en)=>currentLanguage()==='en'?en:zh;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const userText=x=>'<span data-drive-user>'+esc(x)+'</span>';
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('goldy.album.'+k))??d}catch{return d}}, save=(k,v)=>localStorage.setItem('goldy.album.'+k,JSON.stringify(v));
@@ -131,7 +132,13 @@ document.addEventListener('click',retryPreview,true);document.addEventListener('
 
 const isLive=x=>!x.deleted, media=x=>['photos','videos'].includes(kind(x));function connected(){return !!token&&Date.now()<tokenUntil&&!!cloudAccount}function dataset(s){return s==='Cloud'?cloud:items}function favorite(x,s){return s==='Cloud'?x.starred:x.favorite}function visible(s=source){return dataset(s).filter(x=>isLive(x)&&(!query||x.name.toLowerCase().includes(query.toLowerCase())))}
 function thumb(x,s,large=false,eager=false){if(s==='Local'&&media(x))return previewMarkup(x,large,eager);if(s==='Cloud'&&connected()&&kind(x)==='photos'&&x.size>0&&x.size<=8*1024*1024)return '<img data-drive-preview="'+esc(x.id)+'" data-drive-source="Cloud" loading="lazy" decoding="async" draggable="false" alt="">';return '<span>'+(kind(x)==='photos'?'▧':kind(x)==='videos'?'▷':'▤')+'</span>'}
-function photoGrid(list,s){if(tab==='Album'&&s==='Local')return detailGrid(list,s);if(s==='Cloud')return list.length?'<div class="photos">'+list.map(x=>'<div class="drive-detail-tile"><button class="photo" type="button" data-act="cloudview" data-val="'+esc(x.id)+'" aria-label="'+esc(x.name)+'">'+thumb(x,s)+'</button>'+ (x.starred?'<span class="drive-cloud-favorite" aria-label="收藏">♥</span>':'')+'</div>').join('')+'</div>':btn('暂无照片，点击导入添加','cloudimport','','empty drive-empty-import');return list.length?'<div class="photos">'+list.map(x=>'<button class="photo '+(selected.has(x.id)?'selected':'')+'" data-act="openitem" data-val="'+esc(x.id)+'" aria-label="'+esc(x.name)+'">'+thumb(x,s)+'</button>').join('')+'</div>':btn('暂无照片，点击导入添加','import','media','empty drive-empty-import')}
+function photoGrid(list,s){return detailGrid(list,s)}
+function emptyPhotos(){
+ const importAct=customAlbum()?'albumaddphotos':'import';
+ return '<div class="drive-empty-import"><p>'+at('暂无照片，请导入或粘贴照片','Import or paste your first photo')+'</p><div class="drive-empty-actions">'+
+  btn(emptyCoverIcon+'<span>'+at('导入照片','Import photos')+'</span>',importAct,'media')+
+  btn(ai('<rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m8 17 3-3 2 2 2-3 2 4"/>')+'<span>'+at('粘贴照片','Paste photos')+'</span>','paste-photos')+'</div></div>';
+}
 const emptyCoverIcon='<svg class="drive-empty-cover-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="17" height="18" rx="3"/><circle cx="8" cy="8" r="1.6"/><path d="m3 18 5-5 4 4 4-5 4 4M20 2v6m-3-3h6"/></svg>';
 function albumsView(list,s){let names=s==='Local'?sortedAlbumNames():['全部照片','个人收藏',...new Set(list.flatMap(x=>x.groups||[]))];return `<div class="grid album-cover-grid">${names.map(n=>{let sub=n==='全部照片'?list:n==='个人收藏'?list.filter(x=>favorite(x,s)):list.filter(x=>(x.groups||[]).includes(n));return `<button class="albumCard" data-act="group" data-val="${esc(n)}"><div class="cover">${(s==='Local'?albumCover(n,sub):sub[0])?thumb(s==='Local'?albumCover(n,sub):sub[0],s):emptyCoverIcon}</div><b>${['全部照片','个人收藏'].includes(n)?esc(n):userText(n)} <small>${sub.length}</small></b></button>`}).join('')}</div>`}
 function toolbar(){const svg=path=>'<svg class="drive-tool-icon" viewBox="0 0 24 24" aria-hidden="true">'+path+'</svg>';const tools=[['导入','import','media','<rect x="2" y="3" width="15" height="17" rx="2"/><circle cx="7" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 3-3M20 9v11m-3-3 3 3 3-3"/>'],['搜索','search','','<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>'],['新建相册','albumadd','','<path d="M3 7V5a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Zm5 6h8m-4-4v8"/>'],['极速整理','sort','','<path d="m3 20 12-12 3 3L6 23 3 20Zm10-10 3 3M7 2v6M4 5h6M19 1v6m-3-3h6M20 15v6m-3-3h6"/>'],[currentLanguage()==='en'?'Auto sort':'自动整理','auto-sort-open','','<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5"/>']];return '<div class="tools album-tools">'+tools.map(([n,act,val,path])=>btn(svg(path)+'<span class="drive-tool-label">'+n+'</span>',act,val)).join('')+'</div>'}
@@ -153,9 +160,15 @@ const customAlbum=()=>albumDetail()&&albums.includes(group);
 function detailItems(){return visible('Local').filter(media).filter(x=>!group||group==='全部照片'||(group==='个人收藏'?x.favorite:(x.groups||[]).includes(group))).filter(x=>view!=='视频'||kind(x)==='videos').filter(x=>view!=='收藏'||x.favorite).sort(view==='按时间'?dateCompare:latestPhotoFirst)}
 const minusFolder='<path d="M3 7V5a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Zm5 6h8"/>';
 const pencilPath='<path d="m14 5 5 5M4 20l4-1L20 7l-4-4L4 15z"/>';
-function detailHeart(x,forceHeart=false){const multi=selecting&&!forceHeart,checked=multi?selected.has(x.id):!!x.favorite;const label=multi?(checked?'取消选择':'选择'):(checked?'取消收藏':'收藏');return '<button type="button" class="drive-detail-heart '+(multi?'drive-select-circle ':'')+(checked?'is-favorite':'')+'" data-act="'+(multi?'detailpick':'detailheart')+'" data-val="'+esc(x.id)+'" aria-label="'+esc(label)+'" aria-pressed="'+checked+'"><svg viewBox="0 0 24 24">'+(multi?'<circle cx="12" cy="12" r="9.5"/>'+(checked?'<path class="drive-checkmark" d="m7 12 3 3 7-7"/>':''):heartPath)+'</svg></button>'}
-function detailGrid(list,s){return list.length?'<div class="photos">'+list.map(x=>'<div class="drive-detail-tile"><button type="button" class="photo" data-act="openitem" data-val="'+esc(x.id)+'" data-drag-id="'+esc(x.id)+'" aria-label="'+esc(x.name)+'">'+thumb(x,s)+'</button>'+detailHeart(x)+'</div>').join('')+'</div>':btn('暂无照片，点击导入添加',customAlbum()?'albumaddphotos':'import','media','empty drive-empty-import')}
-function detailBar(){const n=detailItems(),all=n.length&&n.every(x=>selected.has(x.id));return '<div class="drive-detail-header" '+(!group&&!selecting?'hidden':'')+'><span class="drive-detail-title">'+(group?(['全部照片','个人收藏'].includes(group)?esc(group):userText(group)):'')+'</span>'+(customAlbum()?'<button type="button" class="drive-album-edit" data-act="albumrename" aria-label="修改相册名称"><svg viewBox="0 0 24 24">'+pencilPath+'</svg></button>':'')+'<button type="button" data-act="detailall" '+(!selecting?'hidden ':'')+'aria-pressed="'+!!all+'">'+(all?'取消全选':'全选')+'</button></div>'}
+function detailHeart(x,forceHeart=false,network=false){const multi=selecting&&!forceHeart&&!network,checked=multi?selected.has(x.id):!!(network?x.starred:x.favorite);const label=multi?(checked?'取消选择':'选择'):(checked?'取消收藏':'收藏');return '<button type="button" class="drive-detail-heart '+(multi?'drive-select-circle ':'')+(checked?'is-favorite':'')+'" data-act="'+(multi?'detailpick':'detailheart')+'" data-val="'+esc(x.id)+'" aria-label="'+esc(label)+'" aria-pressed="'+checked+'"><svg viewBox="0 0 24 24">'+(multi?'<circle cx="12" cy="12" r="9.5"/>'+(checked?'<path class="drive-checkmark" d="m7 12 3 3 7-7"/>':''):heartPath)+'</svg></button>'}
+function detailGrid(list,s){
+ const network=s==='Cloud';
+ return list.length?'<div class="photos">'+list.map(x=>'<div class="drive-detail-tile"><button type="button" class="photo" data-act="'+(network?'cloudview':'openitem')+'" data-val="'+esc(x.id)+'" '+(network?'':'draggable="true" data-drag-id="'+esc(x.id)+'"')+' aria-label="'+esc(x.name)+'">'+thumb(x,s)+'</button>'+detailHeart(x,false,network)+'</div>').join('')+'</div>':emptyPhotos();
+}
+function detailBar(s,rows){
+ const all=rows.length&&rows.every(x=>selected.has(x.id));
+ return '<div class="drive-detail-header" '+(!group&&!selecting?'hidden':'')+'><span class="drive-detail-title">'+(group?(['全部照片','个人收藏'].includes(group)?esc(group):userText(group)):'')+'</span>'+(customAlbum()?'<button type="button" class="drive-album-edit" data-act="albumrename" aria-label="修改相册名称"><svg viewBox="0 0 24 24">'+pencilPath+'</svg></button>':'')+'<button type="button" data-act="detailall" '+(!selecting||s==='Cloud'?'hidden ':'')+'aria-pressed="'+!!all+'">'+(all?'取消全选':'全选')+'</button></div>';
+}
 function detailDock(x){return '<div class="drive-detail-dock"><button type="button" data-act="detailshare" class="drive-detail-share" aria-label="分享"><svg viewBox="0 0 24 24">'+sharePath+'</svg><span>分享</span></button>' + (!x?'<button type="button" data-act="albumaddphotos" class="drive-detail-add" aria-label="添加照片"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><circle cx="8" cy="10" r="2"/><path d="m3 17 5-4 4 4 4-4 5 5M17 2v6m-3-3h6"/></svg><span>添加照片</span></button>':'')+'<button type="button" data-act="detailremove" class="drive-detail-remove" aria-label="移除" '+(!customAlbum()?'disabled':'')+'><svg viewBox="0 0 24 24">'+minusFolder+'</svg><span>移除</span></button><button type="button" data-act="detailtrash" class="drive-detail-trash" aria-label="回收站"><svg viewBox="0 0 24 24">'+trashPath+'</svg><span>回收站</span></button>'+(x&&kind(x)==='photos'?'<button type="button" data-act="detailcrop" class="drive-detail-crop" aria-label="裁剪"><svg viewBox="0 0 24 24"><path d="M6 2v16h16M2 6h16v16"/></svg><span>裁剪</span></button>':'')+(detailId?'<button type="button" data-act="detailback" class="drive-detail-return" aria-label="返回"><svg viewBox="0 0 24 24"><path d="m9 5-5 5 5 5M4 10h10a6 6 0 0 1 0 12"/></svg><span>返回</span></button>':'')+'</div>'}
 function detailViewer(x){return '<section class="drive-full-photo" aria-label="照片浏览"><div class="drive-photo-top"><button type="button" data-act="detailback" aria-label="返回"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button type="button" data-act="detailclose" class="drive-photo-close" aria-label="关闭"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="drive-detail-large" data-drag-id="'+esc(x.id)+'">'+thumb(x,'Local',true).replace('loading="lazy"','loading="eager"')+detailHeart(x,true)+'</div><div class="drive-detail-view-meta"><span data-drive-user>'+esc(x.name)+'</span><button type="button" class="drive-rename" data-act="detailrename" data-val="'+esc(x.id)+'" aria-label="重命名"><svg viewBox="0 0 24 24">'+pencilPath+'</svg></button></div>'+detailDock(x)+'</section>'}
 
@@ -212,15 +225,16 @@ function albumShortcutBar(sorter=false,network=false){const photos=(network?clou
 function fitShortcutLabels(root=app){if(!root?.querySelectorAll)root=app;for(const el of root.querySelectorAll('.drive-shortcut-label')){const name=el.querySelector('.drive-shortcut-name');if(!name)continue;el.style.fontSize='10.5px';for(let s=10.25;s>=6.75&&name.scrollWidth>name.clientWidth;s-=.25)el.style.fontSize=s+'px'}}
 window.addEventListener('resize',fitShortcutLabels);
 function albumFilterBar(){return '<div class="seg">'+['按时间','按相册','视频','收藏'].map(n=>n==='按时间'?'<button type="button" class="drive-time-sort '+(view===n?'active':'')+'" data-act="view" data-val="按时间" aria-label="'+esc(dateAscending?'按时间：从旧到新':'按时间：从新到旧')+'"><span>按时间</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20V4m-4 4 4-4 4 4M17 4v16m-4-4 4 4 4-4"/></svg></button>':btn(esc(n),'view',n,n===view?'active':'')).join('')+'</div>'}
-function pinAlbumShortcuts(){return localGallery()&&!detailId&&((view==='按时间'||view==='视频'||view==='收藏'||!!group))}
+function pinAlbumShortcuts(){return (tab==='Album'||tab==='Cloud')&&!detailId&&((view==='按时间'||view==='视频'||view==='收藏'||!!group))}
 function cloudDetailItems(){return visible('Cloud').filter(media).filter(x=>!group||group==='全部照片'||(group==='个人收藏'?x.starred:(x.groups||[]).includes(group))).filter(x=>view!=='视频'||kind(x)==='videos').filter(x=>view!=='收藏'||x.starred).sort(view==='按时间'?dateCompare:latestPhotoFirst)}
 function albumPage(network=source==='Cloud'){
  if(autoSortPage&&!network)return autoSortMarkup();
  const list=network?(connected()?visible('Cloud').filter(media):[]):visible().filter(media),display=network?(connected()?cloudDetailItems():[]):detailItems(),x=!network?display.find(y=>y.id===detailId):null;
  if(x)return detailViewer(x);if(detailId){detailId=null;detailHistory=false}
  const coverMode=view==='按相册'&&!group&&!selecting;
- const content=network&&!list.length?photoGrid([],'Cloud'):coverMode?albumsView(list,network?'Cloud':source):dateGrid(display,network?'Cloud':source);
- return photoSources()+toolbar()+'<div class="album-filters">'+albumFilterBar()+'</div>'+'<div class="drive-sticky-albums"><div class="drive-grid-top"><button data-act="gridback" aria-label="返回"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button data-act="gridclose" aria-label="关闭"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>'+albumShortcutBar(false,network)+'</div>'+(!coverMode?(network?(group?'<div class="drive-detail-header"><span class="drive-detail-title">'+userText(group)+'</span></div>':''):detailBar()):'')+'<div class="album-photo-content">'+content+'</div>'+(!coverMode&&!network?detailDock():'');
+ const s=network?'Cloud':'Local';
+ const content=!list.length?emptyPhotos():coverMode?albumsView(list,s):dateGrid(display,s);
+ return photoSources()+toolbar()+'<div class="album-filters">'+albumFilterBar()+'</div>'+'<div class="drive-sticky-albums"><div class="drive-grid-top"><button data-act="gridback" aria-label="返回"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button data-act="gridclose" aria-label="关闭"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>'+albumShortcutBar(false,network)+'</div>'+(!coverMode?detailBar(s,display):'')+'<div class="album-photo-content">'+content+'</div>'+(!coverMode?detailDock():'');
 }
 function dateGrid(list,s){if(!list.length)return photoGrid([],s);const groups=new Map();[...list].sort(view==='按时间'?dateCompare:latestPhotoFirst).forEach(x=>{const key=new Date(photoSortTime(x)).toLocaleDateString(currentLanguage()==='en'?'en-AU':'zh-CN',{year:'numeric',month:'long'});if(!groups.has(key))groups.set(key,[]);groups.get(key).push(x)});return [...groups].map(([k,l])=>`<h2>${esc(k)}</h2>${photoGrid(l,s)}`).join('')}
 function selectionBar(){return `<div class="card row">已选 ${selected.size} 项 ${btn('取消选择','select')} ${btn('全选','selectall')}${source==='Local'?btn('归入相册','assignselected'):''}${btn('收藏','favselected')}${source==='Local'?btn('移至回收站','trashselected','','danger'):btn('下载','downloadselected')}</div>`}
@@ -246,7 +260,7 @@ window.addEventListener('resize',queueShortcutHeaderTop,{passive:true});
 window.visualViewport?.addEventListener('resize',queueShortcutHeaderTop,{passive:true});
 window.visualViewport?.addEventListener('scroll',queueShortcutHeaderTop,{passive:true});
 
-function render(){const smartOffsets=Array.from(app.querySelectorAll('[data-smart-scroll]')).map(e=>[e.dataset.smartScroll,e.scrollLeft]);const shortcut=app.querySelector('.drive-shortcut-scroll');if(shortcut)shortcutOffset=shortcut.scrollLeft;document.body.dataset.driveTab=tab;document.body.dataset.driveAlbumDetail=!autoSortPage&&localGallery()&&!(view==='按相册'&&!group&&!selecting)?'1':'0';document.documentElement.style.setProperty('--drive-photo-cols',String(photoColumns));$('#nav').innerHTML=['Album','Local','Cloud','Me'].map(t=>`<button data-act="tab" data-val="${t}" class="${tab===t?'active':''}" ${tab===t?'aria-current="page"':''}><svg viewBox="0 0 24 24">${icons[t]}</svg>${t==='Local'?(currentLanguage()==='en'?'Backup':'备份'):t}</button>`).join('');renderPreservingPreviews(app,tab==='Album'?albumPage():tab==='Me'?mePage():tab==='Local'?backupPreviewPage():storagePage(tab));document.body.dataset.driveFullPhoto=app.querySelector('.drive-full-photo')?'1':'0';document.body.dataset.drivePinShortcuts=!autoSortPage&&pinAlbumShortcuts()?'1':'0';syncShortcutHeaderTop();localize(app);const newShortcut=app.querySelector('.drive-shortcut-scroll');if(newShortcut)newShortcut.scrollLeft=shortcutOffset;fitShortcutLabels();for(const [key,left] of smartOffsets){const el=app.querySelector('[data-smart-scroll="'+key+'"]');if(el)el.scrollLeft=left}if(window.GoldyOnboardingAdapter)window.GoldyOnboardingAdapter.afterRender(currentLanguage())}
+function render(){const smartOffsets=Array.from(app.querySelectorAll('[data-smart-scroll]')).map(e=>[e.dataset.smartScroll,e.scrollLeft]);const smartHome=app.querySelector('[data-smart-scroll="category"]');if(smartHome)smartHomeOffset=smartHome.scrollLeft;const shortcut=app.querySelector('.drive-shortcut-scroll');if(shortcut)shortcutOffset=shortcut.scrollLeft;document.body.dataset.driveTab=tab;document.body.dataset.driveAlbumDetail=!autoSortPage&&(tab==='Album'||tab==='Cloud')&&!(view==='按相册'&&!group&&!selecting)?'1':'0';document.documentElement.style.setProperty('--drive-photo-cols',String(photoColumns));$('#nav').innerHTML=['Album','Local','Cloud','Me'].map(t=>`<button data-act="tab" data-val="${t}" class="${tab===t?'active':''}" ${tab===t?'aria-current="page"':''}><svg viewBox="0 0 24 24">${icons[t]}</svg>${t==='Local'?(currentLanguage()==='en'?'Backup':'备份'):t}</button>`).join('');renderPreservingPreviews(app,tab==='Album'?albumPage():tab==='Me'?mePage():tab==='Local'?backupPreviewPage():storagePage(tab));document.body.dataset.driveFullPhoto=app.querySelector('.drive-full-photo')?'1':'0';document.body.dataset.drivePinShortcuts=!autoSortPage&&pinAlbumShortcuts()?'1':'0';syncShortcutHeaderTop();localize(app);const newShortcut=app.querySelector('.drive-shortcut-scroll');if(newShortcut)newShortcut.scrollLeft=shortcutOffset;fitShortcutLabels();const nextSmartHome=app.querySelector('[data-smart-scroll="category"]');if(nextSmartHome)nextSmartHome.scrollLeft=smartHomeOffset;for(const [key,left] of smartOffsets){const el=app.querySelector('[data-smart-scroll="'+key+'"]');if(el)el.scrollLeft=left}positionPhotoGuide();if(window.GoldyOnboardingAdapter)window.GoldyOnboardingAdapter.afterRender(currentLanguage())}
 function activeSource(){return tab==='Album'?source:tab==='Cloud'?'Cloud':'Local'}function current(id){return dataset(activeSource()).find(x=>x.id===id)}
 
 
@@ -471,7 +485,37 @@ function confirmTrashImports(pending){
 }
 let pickAlbumTarget=null;
 function openImportPicker(k,folder='',albumTarget=null){backupImportFolder=folder;pickContext=k;pickAlbumTarget=albumTarget;picker.accept=k==='media'||k==='photos'?'image/*,video/*':k==='videos'?'video/*':k==='audio'?'audio/*':k==='contacts'?'.vcf,.vcard,text/vcard':k==='notes'?'.txt,.md,text/plain':'';close();picker.click()}
-function chooseImport(k){if(importBusy)return;if(['media','photos','videos'].includes(k))show(title('导入')+'<div class="drive-import-actions drive-import-entry">'+btn('选择照片','import-picker',k,'primary')+btn('导入历史','import-history')+'</div>');else openImportPicker(k)}
+function chooseImport(k){if(!importBusy)openImportPicker(k)}
+function pasteTarget(){return customAlbum()?group:''}
+async function pastePhotos(){
+ if(activeSource()==='Cloud'){if(!connected())connectDialog();else toast('当前网盘为只读连接');return}
+ if(!localGallery()||importBusy)return;
+ const target=pasteTarget();
+ let files=[];
+ try{
+  if(navigator.clipboard?.read){
+   for(const entry of await navigator.clipboard.read()){
+    const type=entry.types.find(type=>type.startsWith('image/'));
+    if(type)files.push(new File([await entry.getType(type)],'粘贴照片-'+crypto.randomUUID()+'.'+(type.split('/')[1].split('+')[0]),{type}));
+   }
+  }
+ }catch{}
+ if(!localGallery()||importBusy)return;
+ if(files.length){await importFiles(files,'media','',target);return}
+ show(title(at('粘贴照片','Paste photos'))+'<p>'+at('复制照片后，长按输入框选择「粘贴」，或按 ⌘V / Ctrl+V。','Copy a photo, then use Paste or press ⌘V / Ctrl+V here.')+'</p><textarea id="drivePasteTarget" rows="2" aria-label="'+at('在此粘贴照片','Paste a photo here')+'"></textarea>');
+ $('#drivePasteTarget').focus();
+}
+document.addEventListener('paste',e=>{
+ if(!localGallery()||importBusy||e.defaultPrevented)return;
+ const pasteField=e.target.id==='drivePasteTarget';
+ if(!pasteField&&(modal.open||e.target.closest?.('input,textarea,[contenteditable]')))return;
+ const data=e.clipboardData;
+ const files=[...(data?.items||[])].filter(item=>item.kind==='file'&&item.type.startsWith('image/')).map(item=>item.getAsFile()).filter(Boolean);
+ if(!files.length)files.push(...[...(data?.files||[])].filter(file=>file.type.startsWith('image/')));
+ if(!files.length){if(pasteField){e.preventDefault();toast(at('剪贴板中没有照片','No photo in the clipboard'))}return}
+ e.preventDefault();run(()=>importFiles(files,'media','',pasteTarget()));
+});
+
 async function importFiles(files,forced,folder='',albumTarget=null){
  if(importBusy||!files.length)return;
  // Preserve the old non-media import behavior; only the persistent media path is deduplicated.
@@ -480,7 +524,8 @@ async function importFiles(files,forced,folder='',albumTarget=null){
  const updateProgress=(n)=>{show('<h2>正在导入照片</h2><p data-drive-user>'+n+' / '+files.length+'</p><progress max="'+files.length+'" value="'+n+'"></progress>')};
  const addRow=(x,order)=>{if(kind(x)==='photos')rows.push({id:x.id,date:photoSortTime(x),source:x.photoDateSource||'legacy-reference',order})};
  const index=new Map(),indexAdd=x=>{if(!media(x)||!x.blob)return;const size=x.blob.size;if(!index.has(size))index.set(size,[]);index.get(size).push(x)};
- const saveNew=async x=>{await put(x);items.push(x);indexAdd(x);batch.added++};
+ let addedPhoto=false;
+ const saveNew=async x=>{await put(x);items.push(x);indexAdd(x);batch.added++;addedPhoto ||= kind(x)==='photos'};
  try{
   updateProgress(0);items=await tx('readonly',store=>store.getAll());for(const x of items)indexAdd(x);
   for(let i=0;i<files.length;i++){
@@ -507,12 +552,76 @@ async function importFiles(files,forced,folder='',albumTarget=null){
   }
   batch.time=Date.now();
   const old=importHistory();try{save(importHistoryKey,{entries:[batch,...old.entries],latest:{rows:checkpoint(rows,ascending)}})}catch{toast('导入历史无法保存，请检查本机空间')}
+  if(addedPhoto&&!load('photoGuideDoneV1',false))photoGuidePending=true;
   render();
   show(title('照片导入完成')+historyStats(batch)+'<div class="drive-import-actions">'+btn('导入历史','import-history')+btn('完成','close','','primary')+'</div>');
  }catch(e){render();close();fail(e)}finally{importBusy=false;trashDecision=null;setTimeout(runAutoSort,500)}
 }
 
 picker.addEventListener('change',()=>{const f=[...picker.files],folder=backupImportFolder,target=pickAlbumTarget,context=pickContext;backupImportFolder='';pickAlbumTarget=null;picker.value='';run(()=>importFiles(f,context,folder,target))});
+let photoGuidePending=false,photoGuideStep=0,photoGuideTarget=null,photoGuideFocus=null;
+const photoGuideLessons=[
+ ['.drive-shortcut-new','新建相册','New album','点击新建相册，创建一个存放照片的相册。','Create an album to organize your photos.'],
+ ['.album-photo-content [data-drag-id]','拖动照片','Move photos','长按照片并拖到上方的目标相册，松手后照片会归入该相册。','Press and hold a photo, then drop it on an album above.'],
+ ['.drive-detail-share','分享','Share','将照片拖到分享按钮，打开分享操作。','Drop a photo on Share to open sharing.'],
+ ['.drive-detail-add','添加照片','Add photos','点击添加照片，打开系统照片选择器。','Tap Add photos to open the system picker.'],
+ ['.drive-detail-remove','移除','Remove','在自建相册中，将照片拖到移除按钮，即可从当前相册移除。','In a custom album, drop a photo on Remove to take it out of that album.'],
+ ['.drive-detail-trash','回收站','Trash','将照片拖到回收站，之后可以从回收站恢复。','Drop a photo on Trash. You can restore it later from Trash.']
+];
+const photoGuide=Object.assign(document.createElement('aside'),{id:'drive-photo-guide',hidden:true});
+photoGuide.setAttribute('role','dialog');
+photoGuide.setAttribute('aria-label',at('首次照片操作指引','First photo guide'));
+document.body.append(photoGuide);
+function positionPhotoGuide(){
+ if(photoGuide.hidden)return;
+ photoGuideTarget?.classList.remove('drive-guide-target');
+ photoGuideTarget=app.querySelector(photoGuideLessons[photoGuideStep][0]);
+ photoGuideTarget?.classList.add('drive-guide-target');
+ const rect=photoGuideTarget?.getBoundingClientRect();
+ const width=photoGuide.offsetWidth,height=photoGuide.offsetHeight;
+ const above=rect&&rect.top>height+22&&rect.top<innerHeight;
+ const center=rect?rect.left+rect.width/2:innerWidth/2;
+ const left=Math.max(12,Math.min(center-width/2,innerWidth-width-12));
+ const top=rect?(above?rect.top-height-12:rect.bottom+12):(innerHeight-height)/2;
+ photoGuide.style.left=left+'px';
+ photoGuide.style.top=Math.max(12,Math.min(top,innerHeight-height-12))+'px';
+ photoGuide.style.setProperty('--guide-arrow',Math.max(14,Math.min(center-left,width-14))+'px');
+ photoGuide.dataset.arrow=rect?(above?'down':'up'):'none';
+}
+function renderPhotoGuide(){
+ const [,zh,en,bodyZh,bodyEn]=photoGuideLessons[photoGuideStep];
+ photoGuide.innerHTML='<strong>'+at(zh,en)+'</strong><p>'+at(bodyZh,bodyEn)+'</p><div class="drive-guide-buttons">'+
+ btn(at('跳过','Skip'),'photo-guide','finish')+
+ btn(at('上一步','Back'),'photo-guide','back',photoGuideStep===0?'drive-guide-first':'')+
+ btn(photoGuideStep===photoGuideLessons.length-1?at('完成','Done'):at('下一步','Next'),'photo-guide','next','primary')+'</div>';
+ positionPhotoGuide();
+ photoGuide.querySelector('[data-val="next"]').focus({preventScroll:true});
+}
+function maybeStartPhotoGuide(){
+ if(!photoGuidePending||!localGallery()||autoSortPage||detailId||modal.open||importBusy)return;
+ if(load('photoGuideDoneV1',false)){photoGuidePending=false;return}
+ if(!app.querySelector('.album-photo-content [data-drag-id]')){view='按时间';query='';render()}
+ photoGuidePending=false;photoGuideStep=0;photoGuideFocus=document.activeElement;
+ photoGuide.hidden=false;renderPhotoGuide();
+}
+function photoGuideAct(action){
+ if(photoGuide.hidden)return;
+ if(action==='finish'||action==='next'&&photoGuideStep===photoGuideLessons.length-1){
+  photoGuide.hidden=true;photoGuideTarget?.classList.remove('drive-guide-target');photoGuideTarget=null;
+  try{save('photoGuideDoneV1',true)}catch{}
+  if(photoGuideFocus?.isConnected)photoGuideFocus.focus({preventScroll:true});
+  return;
+ }
+ photoGuideStep=Math.max(0,photoGuideStep+(action==='back'?-1:1));
+ renderPhotoGuide();
+}
+modal.addEventListener('close',()=>requestAnimationFrame(maybeStartPhotoGuide));
+window.addEventListener('scroll',positionPhotoGuide,{passive:true});
+window.addEventListener('resize',positionPhotoGuide);
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!photoGuide.hidden&&!modal.open){e.preventDefault();photoGuideAct('finish')}
+});
+
 function download(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 async function showItem(x,s){if(!x)return;const body=kind(x)==='photos'||kind(x)==='videos'?thumb(x,s,true):`<p>${fmt(x.size)}</p>`;show(title(x.name,true)+`<div style="text-align:center">${body}</div><div class="row">${btn('下载 / 导出','download',x.id)+(s==='Local'?btn('分享','backup-share-one',x.id)+btn('备份','backup-one',x.id)+btn(x.important?'取消重要':'标记重要','backup-important',x.id)+btn('存入文件夹','backup-assign',x.id):'')}${btn(favorite(x,s)?'取消收藏':'收藏','favorite',x.id)}${s==='Local'?btn('归类','assignone',x.id)+btn('移至回收站','trash',x.id,'danger'):btn('导入本地','cloudtolocal',x.id)}</div>`);if(s==='Cloud'&&media(x)){try{const blob=await cloudBlob(x.id);if(modal.open&&modal.querySelector('h2')?.textContent===x.name){const el=document.createElement(kind(x)==='photos'?'img':'video');const url=URL.createObjectURL(blob);el.src=url;if(el.tagName==='VIDEO')el.controls=true;modal.querySelector('div[style]').replaceChildren(el);modal.addEventListener('close',()=>URL.revokeObjectURL(url),{once:true})}}catch(e){fail(e)}}}
 function newName(label,action,value=''){show(title(label)+'<div class="drive-name-inline"><input id="newName" type="text" name="drive-custom-label" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="相册名称" maxlength="'+(action==='savealbum'||action==='savealbumrename'?16:80)+'" placeholder="名称" value="'+esc(value)+'">'+btn('确认 ✓',action,value,'primary')+'</div>');const input=$('#newName');input?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run(()=>act(action,value))}})}
@@ -553,7 +662,6 @@ const quickSort=createQuickSort({albumCover,renderPreservingPreviews,guardedWrit
 
 /* Auto sort candidate: local imported photos only. Never delete external originals. */
 let autoSortPage=false,autoSortDetail='',autoSortBusy=false,autoSortSignature='';
-const at=(zh,en)=>currentLanguage()==='en'?en:zh;
 const ap=()=>({enabled:false,duplicate:true,similar:false,category:false,similarity:false,...load('autoSortPrefs',{})});
 const al=()=>{const x=load('autoSortLog',{});return {scanned:Array.isArray(x.scanned)?x.scanned:[],events:Array.isArray(x.events)?x.events:[]}};
 const autoPhoto=x=>!!x&&!x.deleted&&kind(x)==='photos'&&x.blob instanceof Blob&&x.blob.size>0;
@@ -563,21 +671,30 @@ const ai=path=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+path+'</svg>';
 function autoSortMarkup(){
  const p=ap(),log=al(),trash=items.filter(x=>media(x)&&x.deleted),policy=load('sortTrashRetention',null),clean=!!policy&&policy.mode!=='never'&&Number.isInteger(policy.days);
  const stats=[['已扫描','Scanned',log.scanned.length,'scanned','<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8"/>'],['已整理','Sorted',log.events.reduce((n,e)=>n+(e.ids?.length||0),0),'sorted','<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'],['回收站','Trash',trash.length,'trash','<path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>']];
- const top='<div class="drive-auto-top"><button class="drive-auto-back" data-act="auto-sort-back" aria-label="'+at('返回','Back')+'">'+ai('<path d="m15 5-7 7 7 7"/>')+'</button><h2>'+at('自动整理','Auto sort')+'</h2></div>';
- if(autoSortDetail==='smart'||autoSortDetail==='smart-group'||autoSortDetail==='similar-review')return smartMarkup(top);
+ const top='<div class="drive-auto-top"><button type="button" class="drive-auto-back" data-act="auto-sort-back" aria-label="'+at('返回','Back')+'">'+ai('<path d="m15 5-7 7 7 7"/>')+'</button><div class="drive-auto-heading"><h2>'+at('自动整理中心','Auto sort center')+'</h2>'+autoSwitch('enabled',p.enabled,at('自动整理','Auto sort'))+'</div><button type="button" class="drive-auto-close" data-act="auto-sort-close" aria-label="'+at('关闭','Close')+'">'+ai('<path d="m6 6 12 12M18 6 6 18"/>')+'</button></div>';
+ if(autoSortDetail==='face'||autoSortDetail==='similarity'||autoSortDetail==='smart-group'||autoSortDetail==='similar-review')return smartMarkup(top);
  if(autoSortDetail){
   const ids=autoSortDetail==='scanned'?log.scanned:log.events.flatMap(e=>e.ids||[]);
   const heading=autoSortDetail==='history'?at('整理记录','Sort history'):autoSortDetail==='scanned'?at('已扫描','Scanned'):at('已整理','Sorted');
   const rows=autoSortDetail==='history'?log.events.map(e=>'<div class="drive-auto-record"><time>'+esc(historyDate(e.time))+'</time><span>'+esc(String(e.scanned))+' / '+esc(String(e.ids.length))+'</span></div>').join(''):[...new Set(ids)].map(id=>{const x=items.find(y=>y.id===id);return x?'<div class="drive-auto-file">'+thumb(x,'Local')+'<span data-drive-user>'+esc(x.name)+'</span></div>':''}).join('');
   return '<section class="drive-auto">'+top+'<h2>'+heading+'</h2>'+(rows||'<p class="muted">'+at('暂无数据','No data')+'</p>')+'</section>';
  }
- const toggle=(key,on,disabled=false)=>'<button type="button" role="switch" aria-checked="'+on+'" aria-label="'+key+'" class="drive-auto-switch" data-act="auto-sort-toggle" data-val="'+key+'" '+(disabled?'disabled':'')+'><span></span></button>';
- const row=(zh,en,zdesc,edesc,key,on,disabled=false)=>'<div class="drive-auto-rule"><div><b>'+at(zh,en)+'</b><p>'+at(zdesc,edesc)+'</p></div>'+toggle(key,on,disabled)+'</div>';
- return '<section class="drive-auto">'+top+'<div class="drive-auto-center">'+ai('<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5"/>')+'<h2>'+at('自动整理中心','Auto sort center')+'</h2>'+toggle('enabled',p.enabled)+'</div><div class="drive-auto-stats">'+stats.map(([zh,en,n,key,path])=>'<button data-act="auto-sort-detail" data-val="'+key+'">'+ai(path)+'<strong>'+n+'</strong><span>'+at(zh,en)+'</span></button>').join('')+'</div><h2>'+at('自动整理规则','Auto sort rules')+'</h2>'+row('重复照片','Duplicate photos','自动保留一份，其余移入回收站','Keep one; move duplicates to trash','duplicate',p.duplicate)+ '<div class="drive-auto-rule"><button class="drive-smart-link" data-act="auto-sort-smart-review"><b>'+at('相似照片','Similar photos')+'</b><p>'+at('自动识别，人工确认','Detect similar photos; review manually')+'</p></button>'+toggle('similar',p.similar)+'</div><div class="drive-auto-rule"><button class="drive-smart-link" data-act="auto-sort-smart-open"><b>'+at('智能分类','Smart albums')+'</b><p>'+at('自动识别照片并分类','Organize photos into albums')+'</p></button><button class="drive-smart-chevron" data-act="auto-sort-smart-open" aria-label="'+at('智能分类','Smart albums')+'">›</button></div>'+row('自动清空回收站','Auto empty trash',clean?('超过'+policy.days+'天自动删除'):'超过30天自动删除',clean?('Delete after '+policy.days+' days'):'Delete after 30 days','cleanup',clean)+'<button class="drive-auto-history" data-act="auto-sort-detail" data-val="history">'+ai('<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>')+'<span>'+at('整理记录','Sort history')+'</span>›</button></section>';
+ const rules=[
+  ['duplicate',p.duplicate,'重复照片','Duplicates','<rect x="3" y="3" width="12" height="12" rx="2"/><path d="M8 17v2a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-2"/>'],
+  ['similar',p.similar,'相似照片','Similar photos',icons.Album],
+  ['category',p.category||p.similarity,'智能分类','Smart albums','<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'],
+  ['cleanup',clean,'自动清空','Auto empty',trashPath]
+ ];
+ const ruleCards=rules.map(([key,on,zh,en,path])=>'<div class="drive-auto-rule"><div>'+ai(path)+autoSwitch(key,on,at(zh,en))+'</div><span>'+at(zh,en)+'</span></div>').join('');
+ return '<section class="drive-auto">'+top+'<div class="drive-auto-stats">'+stats.map(([zh,en,n,key,path])=>'<button type="button" data-act="auto-sort-detail" data-val="'+key+'">'+ai(path)+'<strong>'+n+'</strong><span>'+at(zh,en)+'</span></button>').join('')+'</div><h2 class="drive-auto-rule-title">'+at('自动整理规则','Auto sort rules')+'</h2><div class="drive-auto-rules">'+ruleCards+'</div>'+smartOverview()+'<button type="button" class="drive-auto-history" data-act="auto-sort-detail" data-val="history">'+ai('<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>')+'<span>'+at('整理记录','Sort history')+'</span>›</button></section>';
+}
+function autoSwitch(key,on,label){
+ return '<button type="button" role="switch" aria-checked="'+!!on+'" aria-label="'+label+'" class="drive-auto-switch" data-act="auto-sort-toggle" data-val="'+key+'"><span></span></button>';
 }
 async function autoSortAct(a,v){
  if(a.startsWith('auto-sort-smart-'))return smartAct(a,v);
  if(a==='auto-sort-open'){if(source!=='Local')return;autoSortPage=true;autoSortDetail='';render();runAutoSort();return}
+ if(a==='auto-sort-close'){autoSortPage=false;autoSortDetail='';smartPicked.clear();render();return}
  if(a==='auto-sort-back'){if(autoSortDetail==='smart-group'){autoSortDetail=smartParent;smartPicked.clear()}else if(autoSortDetail)autoSortDetail='';else autoSortPage=false;render();return}
  if(a==='auto-sort-detail'){if(v==='trash'){quickSort.open({trash:true});return}autoSortDetail=v;render();return}
  if(a!=='auto-sort-toggle')return;
@@ -587,7 +704,7 @@ async function autoSortAct(a,v){
   save('sortTrashRetention',on?{mode:'never',days:null}:{mode:'30',days:30});render();if(!on)await quickSort.checkExpiry();return
  }
  if(!['enabled','duplicate','similar','category','similarity'].includes(v))return;
- const p=ap();p[v]=!p[v];save('autoSortPrefs',p);autoSortSignature='';render();if(p.enabled){runAutoSort();runSmart()}
+ const p=ap();if(v==='category'&&!autoSortDetail){p.category=p.similarity=!(p.category||p.similarity)}else p[v]=!p[v];save('autoSortPrefs',p);autoSortSignature='';render();if(p.enabled){runAutoSort();runSmart()}
 }
 async function runAutoSort(){
  if(!autoSortPage)return;
@@ -617,7 +734,7 @@ async function runAutoSort(){
 
 
 /* Smart albums are virtual references to existing imported photos. */
-let smartBusy=false,smartFeatures=load('smartPhotoFeaturesV1',{}),smartPicked=new Set(),smartGroup='',smartParent='smart',smartFailed=0,smartMembership=load('smartAlbumMatchesV1',{});
+let smartBusy=false,smartFeatures=load('smartPhotoFeaturesV1',{}),smartPicked=new Set(),smartGroup='',smartParent='',smartFailed=0,smartMembership=load('smartAlbumMatchesV1',{});
 const smartConfig=()=>{const p=load('smartAlbumRulesV1',{});return {names:p.names||{},custom:Array.isArray(p.custom)?p.custom:[],refs:p.refs||{}}};
 const smartPhotos=()=>items.filter(autoPhoto).sort((a,b)=>String(a.id).localeCompare(String(b.id)));
 const smartDefaults=[['logo','Logo','Logo'],['landscape','风景','Scenery'],['screens','截图','Screenshots'],['family','全家福','Family photos'],['pets','宠物','Pets'],['food','美食','Food'],['buildings','建筑','Buildings']];
@@ -652,7 +769,7 @@ function smartUpdateMembership(xs,p){
 }
 const smartIcon=ai('<path d="M3 7V5a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Zm5 6h8m-4-4v8"/>');
 const smartPen=ai('<path d="m13 6 5 5M4 20l4-1 12-12-5-5L3 14l1 6z"/>');
-const smartCard=(g)=>{const x=items.find(x=>x.id===g.ids[0]&&autoPhoto(x));return '<div class="drive-smart-card"><button class="drive-smart-cover" data-act="auto-sort-smart-group" data-val="'+esc(g.id)+'">'+(x?thumb(x,'Local'):ai('<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="2"/><path d="m3 17 5-5 4 4 5-6 4 5"/>'))+'</button><div class="drive-smart-caption"><span data-drive-user>'+esc(g.name)+'</span><button data-act="auto-sort-smart-edit" data-val="'+esc(g.id)+'" aria-label="'+at('编辑','Edit')+'">'+smartPen+'</button></div><small>'+g.ids.length+'</small></div>'};
+const smartCard=(g,level=false)=>{const x=items.find(x=>x.id===g.ids[0]&&autoPhoto(x));return '<div class="drive-smart-card"><button class="drive-smart-cover" data-act="'+(level?'auto-sort-smart-level':'auto-sort-smart-group')+'" data-val="'+esc(g.id)+'" aria-label="'+esc(g.name)+'">'+(x?thumb(x,'Local'):ai('<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="2"/><path d="m3 17 5-5 4 4 5-6 4 5"/>'))+'</button><div class="drive-smart-caption"><span data-drive-user>'+esc(g.name)+'</span>'+(level?'':'<button data-act="auto-sort-smart-edit" data-val="'+esc(g.id)+'" aria-label="'+at('编辑','Edit')+'">'+smartPen+'</button>')+'</div><small>'+(level?g.count:g.ids.length)+'</small></div>'};
 function smartMarkup(top){
  const sets=smartGroups(autoSortDetail==='similar-review'||(autoSortDetail==='smart-group'&&smartParent==='similar-review')),all=Object.values(sets).flat(),p=ap();
  if(autoSortDetail==='smart-group'){
@@ -664,13 +781,23 @@ function smartMarkup(top){
   const groups=sets.similarity.filter(g=>g.id.startsWith('sim:')&&g.id!=='sim:screens'&&g.ids.length>1);
   return '<section class="drive-auto">'+top+'<h2>'+at('相似照片','Similar photos')+'</h2><p class="muted">'+at('相似照片只供人工筛选，不会自动删除。','Review only; similar photos are never deleted automatically.')+'</p><div class="drive-smart-review">'+groups.map(smartCard).join('')+'</div>'+(groups.length?'':empty(at(smartBusy?'正在识别':'暂无相似照片',smartBusy?'Scanning':'No similar photos')))+'</section>';
  }
- const sections=[['category','类别分类','Categories'],['face','人脸分类','People'],['similarity','相似度分类','Similarity']];
- const sw=(key,on,disabled)=>'<button class="drive-auto-switch" role="switch" aria-label="'+key+'" aria-checked="'+on+'" data-act="auto-sort-toggle" data-val="'+key+'" '+(disabled?'disabled':'')+'><span></span></button>';
- return '<section class="drive-auto drive-smart">'+top+'<h2>'+at('智能分类','Smart albums')+'</h2>'+sections.map(([key,zh,en])=>'<section class="drive-smart-section"><div class="drive-smart-title"><b>'+at(zh,en)+'</b>'+sw(key,!!p[key],key==='face')+'</div>'+(key==='face'?'<small class="muted">'+at('人脸识别模型未接入；可手动创建人物相册。','Face model unavailable; manual people albums are supported.')+'</small>':key==='category'?'<small class="muted">'+at('支持参考照片匹配；语义模型尚未接入。','Reference-photo matching; semantic model unavailable.')+'</small>':'')+'<div class="drive-smart-scroll" data-smart-scroll="'+key+'">'+sets[key].map(smartCard).join('')+'<div class="drive-smart-card"><button class="drive-smart-cover" data-act="auto-sort-smart-add" data-val="'+key+'">'+smartIcon+'</button><div class="drive-smart-caption">'+at('新增','Add')+'</div></div></div></section>').join('')+(smartBusy?'<p class="muted">'+at('正在识别','Scanning')+'</p>':'')+'</section>';
+ const key=autoSortDetail;
+ const label=key==='face'?at('人脸分类','People'):at('相似度分类','Similarity');
+ const note=key==='face'?'<small class="muted">'+at('人脸识别模型未接入，可手动创建人物相册。','Face recognition is unavailable. You can create people albums manually.')+'</small>':'';
+ return '<section class="drive-auto drive-smart">'+top+'<div class="drive-smart-title"><h2>'+label+'</h2>'+(key==='similarity'?autoSwitch(key,p[key],label):'')+'</div>'+note+smartRow(sets[key],key)+'</section>';
+}
+function smartRow(groups,key,levels=[]){
+ return '<div class="drive-smart-scroll" data-smart-scroll="'+key+'">'+groups.map(g=>smartCard(g)).join('')+levels.map(g=>smartCard(g,true)).join('')+'<div class="drive-smart-card"><button class="drive-smart-cover" data-act="auto-sort-smart-add" data-val="'+key+'" aria-label="'+at('新增','Add')+'">'+smartIcon+'</button><div class="drive-smart-caption">'+at('新增','Add')+'</div></div></div>';
+}
+let smartHomeOffset=0;
+function smartOverview(){
+ const sets=smartGroups(),levels=[['face','人脸分类','People'],['similarity','相似度分类','Similarity']].map(([id,zh,en])=>({id,name:at(zh,en),ids:sets[id].flatMap(g=>g.ids),count:sets[id].length}));
+ return '<section class="drive-smart-section"><div class="drive-smart-title"><h2>'+at('智能分类','Smart albums')+'</h2>'+btn(at('查看相似照片','Review similar photos'),'auto-sort-smart-review')+'</div>'+smartRow(sets.category,'category',levels)+(smartBusy?'<small class="muted">'+at('正在识别','Scanning')+'</small>':'')+'</section>';
 }
 async function smartAct(a,v){
  const cfg=smartConfig(),sets=smartGroups(autoSortDetail==='similar-review'||(autoSortDetail==='smart-group'&&smartParent==='similar-review')),g=Object.values(sets).flat().find(x=>x.id===v);
- if(a==='auto-sort-smart-open'||a==='auto-sort-smart-review'){autoSortDetail=a.endsWith('review')?'similar-review':'smart';render();runSmart();return}
+ if(a==='auto-sort-smart-level'&&['face','similarity'].includes(v)){autoSortDetail=v;render();return}
+ if(a==='auto-sort-smart-review'){autoSortDetail='similar-review';render();runSmart();return}
  if(a==='auto-sort-smart-group'&&g){smartParent=autoSortDetail;autoSortDetail='smart-group';smartGroup=g.id;smartPicked.clear();render();return}
  if(a==='auto-sort-smart-pick'){if(smartPhotos().some(x=>x.id===v)){smartPicked.has(v)?smartPicked.delete(v):smartPicked.add(v);render()}return}
  if(a==='auto-sort-smart-all'){const group=Object.values(sets).flat().find(x=>x.id===smartGroup);if(!group)return;smartPicked=smartPicked.size===group.ids.length?new Set():new Set(group.ids);render();return}
@@ -767,7 +894,7 @@ async function autoBackup(){}
 const pendingCloud=new Set(['cloudfavorites','backupall','backupone','backupselected','backupcategory','backupsettings','saveprefs','history','cloudtolocal','downloadselected']);
 const pendingAccount=new Set(['auth','login','register','reset','logout']);
 function previewNotice(name){show(title(name)+'<p class="notice">首版暂未开放此功能。资料仅保存在当前浏览器，不会上传到云端。</p>');}
-async function act(a,v=''){if(activeSource()==='Cloud'&&(tab==='Album'||tab==='Cloud')&&['albumadd','albumaddphotos','sort','auto-sort-open','detailshare','detailremove','detailtrash','detailheart','detailrename','savealbum','savealbumrename','trash','trashselected','favorite','favselected'].includes(a)){if(!connected())return connectDialog();return toast('当前网盘为只读连接')}if(a.startsWith('auto-sort-'))return autoSortAct(a,v);if(a==='tab'||a==='source')autoSortPage=false;if(a.startsWith('backup-'))return backupAct(a,v);if(pendingCloud.has(a))return previewNotice('云端暂未开放');if(pendingAccount.has(a))return previewNotice('账户登录暂未开放');switch(a){case 'close':if(cropSaving||backupBusy)break;backupPrepared=restorePrepared=null;if(cropSession)disposeCrop();if(trashDecision){finishTrashDecision(false);break}if(!importBusy)close();break;case 'tab':bpResetDetail();detailId=null;backupSection='';backupAlbum='';tab=v;save('tab',v);category=group=query='';selected.clear();selecting=false;render();break;case 'source':detailId=null;if(tab==='Cloud'){tab='Album';save('tab',tab)}source=v;save('source',v);group=query='';selected.clear();selecting=false;render();if(source==='Cloud'&&connected()&&!cloud.length)await refreshCloud();break;case 'view':if(v==='按时间'&&view===v){dateAscending=!dateAscending;save('albumDateAscendingV1',dateAscending)}detailId=null;selected.clear();selecting=false;view=v;save('view',v);group='';render();break;case 'group':group=v;if(v===ALL_ALBUM||albums.includes(v)||(activeSource()==='Cloud'&&cloud.some(x=>(x.groups||[]).includes(v)))){view='按相册';save('view',view);query=''}detailId=null;selected.clear();selecting=false;render();break;case 'category':category=v;group='';render();break;case 'search':$('#searchButton').click();break;case 'import':if(activeSource()==='Cloud'){if(connected())await refreshCloud();else connectDialog()}else chooseImport(v);break;case 'import-picker':if(!importBusy)openImportPicker(v);break;case 'import-history':if(!importBusy)showImportHistory();break;case 'import-trash-yes':finishTrashDecision(true);break;case 'import-trash-no':finishTrashDecision(false);break;case 'select':selecting=!selecting;selected.clear();render();break;case 'selectall':{let list=visible().filter(media).filter(x=>!group||group==='全部照片'||(group==='个人收藏'?favorite(x,source):(x.groups||[]).includes(group))).filter(x=>view!=='视频'||kind(x)==='videos').filter(x=>view!=='收藏'||favorite(x,source));selected=new Set(list.map(x=>x.id));render();break}case 'openitem':{let x=current(v);if(localGallery()&&x){if(selecting)toggleDetailPick(v);else openDetail(v);break}if(selecting&&tab==='Album'){selected.has(v)?selected.delete(v):selected.add(v);render()}else await showItem(x,activeSource());break}case 'gridback':case 'gridclose':{selected.clear();selecting=false;if(group||a==='gridclose'){group='';view='按相册';save('view',view)}render();window.scrollTo(0,0);queueShortcutHeaderTop();break}case 'detailshare':shareRecords(detailId?items.filter(x=>x.id===detailId&&!x.deleted):detailItems().filter(x=>selected.has(x.id)));break;case 'detailback':case 'detailclose':closeDetail();break;case 'detailcrop':openCrop();break;case 'crop-reset':if(!cropSaving)cropSession?.editor.reset();break;case 'crop-save':await saveCrop();break;case 'detailpick':toggleDetailPick(v);break;case 'detailrename':detailRename(v);break;case 'detailsavename':await saveDetailName(v);break;case 'detailall':{const xs=detailItems();if(xs.length&&xs.every(x=>selected.has(x.id))){selected.clear();selecting=false}else{selected=new Set(xs.map(x=>x.id));selecting=selected.size>0}render();break}case 'detailheart':{const x=items.find(y=>y.id===v&&!y.deleted);if(x)await guardedSortWrite(x.id,{favorite:!x.favorite},{favorite:!!x.favorite});render();break}case 'detailremove':{if(!customAlbum())break;const ids=detailId?[detailId]:detailItems().filter(x=>selected.has(x.id)).map(x=>x.id);if(ids.length)await detailRemove(ids);else toast('请先选择照片');break}case 'detailtrash':{const ids=detailId?[detailId]:detailItems().filter(x=>selected.has(x.id)).map(x=>x.id);if(ids.length){if(confirm(t('将 '+ids.length+' 项移至软件回收站？')))await detailDelete(ids)}else quickSort.open({trash:true});break}case 'albumaddphotos':if(!importBusy&&localGallery()&&!detailId)openImportPicker('media','',customAlbum()?group:'');break;case 'albumrename':if(customAlbum())newName('修改相册名称','savealbumrename',group);break;case 'savealbumrename':await renameAlbum(v,$('#newName').value.trim());break;case 'albumadd':newName('新建相册','savealbum');break;case 'savealbum':{let n=$('#newName').value.trim();if(!n||albums.includes(n)||['全部照片','个人收藏'].includes(n))throw Error('请输入未使用的相册名称');addAlbum(n);close();view='按相册';group=n;query='';selecting=false;selected.clear();save('view',view);render();break}case 'newfolder':newName('新建文件夹','savefolder');break;case 'savefolder':{let n=$('#newName').value.trim(),f=load('folders',[]);if(!n||f.includes(n))throw Error('请输入未使用的文件夹名称');f.push(n);save('folders',f);close();render();break}case 'newcontact':show(title('新建联系人')+'<input id="contactName" placeholder="姓名"><input id="contactPhone" type="tel" placeholder="电话"><input id="contactEmail" type="email" placeholder="邮箱">'+btn('保存','savecontact','','primary'));break;case 'savecontact':{let n=$('#contactName').value.trim(),p=$('#contactPhone').value.trim(),e=$('#contactEmail').value.trim();if(!n)throw Error('请填写姓名');const safe=s=>s.replace(/[\r\n]/g,' ').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,');let b=new File([`BEGIN:VCARD\r\nVERSION:3.0\r\nFN:${safe(n)}\r\nN:${safe(n)};;;;\r\nTEL:${safe(p)}\r\nEMAIL:${safe(e)}\r\nEND:VCARD\r\n`],n+'.vcf',{type:'text/vcard'});close();await importFiles([b],'contacts');break}case 'newnote':show(title('新建笔记')+'<input id="noteName" placeholder="标题"><textarea id="noteBody" rows="6" placeholder="内容"></textarea>'+btn('保存','savenote','','primary'));break;case 'savenote':{let n=$('#noteName').value.trim();if(!n)throw Error('请填写标题');let b=new File([$('#noteBody').value],n+'.txt',{type:'text/plain'});close();await importFiles([b],'notes');break}case 'hideModule':layouts[tab]=layouts[tab].filter(x=>x!==v);save('layouts',layouts);render();break;case 'addModule':show(title('添加模块')+modules.filter(x=>!layouts[tab].includes(x[0])).map(([k,n])=>`<div class="listitem"><span class="grow">${n}</span>${btn('+','enableModule',k)}</div>`).join('')+`<p class="muted">隐藏模块不删除数据，也不改变备份规则。</p>`);break;case 'enableModule':layouts[tab].push(v);save('layouts',layouts);render();close();break;case 'assignone':chooseGroups([v]);break;case 'assignselected':chooseGroups([...selected]);break;case 'applygroup':{let o=JSON.parse(v);await groupApply(o.ids,o.n);break}case 'favorite':case 'favselected':{let s=activeSource(),ids=a==='favorite'?[v]:[...selected];for(let id of ids){let x=dataset(s).find(y=>y.id===id);if(!x)continue;if(s==='Local')await put({...x,favorite:a==='favorite'?!x.favorite:true});else await cloudPatch(id,{starred:a==='favorite'?!x.starred:true})}close();await refresh();if(s==='Cloud')await refreshCloud();break}case 'trash':case 'trashselected':{let ids=a==='trash'?[v]:[...selected];if(ids.length&&confirm(t(`将 ${ids.length} 项移至软件回收站？`)))await softDelete(ids);break}case 'restore':{let x=items.find(y=>y.id===v);await put({...x,deleted:null});await refresh();break}case 'purge':if(confirm(t('彻底删除软件内的这份文件？此操作不可撤销。'))){await erase(v);await refresh()}break;case 'clean':await scanVerified();break;case 'applyclean':throw Error('本版不支持自动删除');case 'connect':connectDialog();break;case 'authorize':authorizeDrive();break;case 'disconnect':{let old=token;clearBinding();if(old&&globalThis.google?.accounts?.oauth2)google.accounts.oauth2.revoke(old,()=>{});close();render();break}case 'cloudrefresh':await refreshCloud();break;case 'cloudview':await cloudPreview(v);break;case 'localsync':localSyncDialog();break;case 'localfolder':await localFolder();break;case 'localrescan':if(localRefFolder)await readFolder(localRefFolder);break;case 'localpick':localPick();break;case 'localrefs':localRefView();break;case 'localprev':localRefPage--;localRefView();break;case 'localnext':localRefPage++;localRefView();break;case 'localrefview':localRefPreview(Number(v));break;case 'sort':startSort();break;case 'cloudimport':if(!connected())connectDialog();else await refreshCloud();break;case 'download':{let x=current(v);if(x){if(activeSource()==='Cloud'&&x.size>32*1024*1024){show(title(x.name,true)+'<a target="_blank" rel="noopener noreferrer" href="https://drive.google.com/open?id='+encodeURIComponent(v)+'">'+t('在 Google Drive 打开')+'</a>');break}download(activeSource()==='Local'?x.blob:await cloudBlob(v),x.name)}break}case 'about':show(title('关于软件')+`<p>Goldy Magic Drive · 金耀魔法云盘</p><p>${VERSION}</p><p>应用网址 · <a href="https://goldy-apps.github.io/drive/">https://goldy-apps.github.io/drive/</a></p><p>由浏览器保管已导入副本；临时读取不写入数据库。没有云备份和系统原图删除功能。</p>`);break}}
+async function act(a,v=''){if(activeSource()==='Cloud'&&(tab==='Album'||tab==='Cloud')&&['albumadd','albumaddphotos','sort','auto-sort-open','detailshare','detailremove','detailtrash','detailheart','detailrename','savealbum','savealbumrename','trash','trashselected','favorite','favselected'].includes(a)){if(!connected())return connectDialog();return toast('当前网盘为只读连接')}if(a.startsWith('auto-sort-'))return autoSortAct(a,v);if(a==='tab'||a==='source')autoSortPage=false;if(a.startsWith('backup-'))return backupAct(a,v);if(pendingCloud.has(a))return previewNotice('云端暂未开放');if(pendingAccount.has(a))return previewNotice('账户登录暂未开放');switch(a){case 'close':if(cropSaving||backupBusy)break;backupPrepared=restorePrepared=null;if(cropSession)disposeCrop();if(trashDecision){finishTrashDecision(false);break}if(!importBusy)close();break;case 'tab':if(v==='Album'&&photoGuidePending)requestAnimationFrame(maybeStartPhotoGuide);bpResetDetail();detailId=null;backupSection='';backupAlbum='';tab=v;save('tab',v);category=group=query='';selected.clear();selecting=false;render();break;case 'source':if(v==='Local'&&photoGuidePending)requestAnimationFrame(maybeStartPhotoGuide);detailId=null;if(tab==='Cloud'){tab='Album';save('tab',tab)}source=v;save('source',v);group=query='';selected.clear();selecting=false;render();if(source==='Cloud'&&connected()&&!cloud.length)await refreshCloud();break;case 'view':if(v==='按时间'&&view===v){dateAscending=!dateAscending;save('albumDateAscendingV1',dateAscending)}detailId=null;selected.clear();selecting=false;view=v;save('view',v);group='';render();break;case 'group':group=v;if(v===ALL_ALBUM||albums.includes(v)||(activeSource()==='Cloud'&&cloud.some(x=>(x.groups||[]).includes(v)))){view='按相册';save('view',view);query=''}detailId=null;selected.clear();selecting=false;render();break;case 'category':category=v;group='';render();break;case 'search':$('#searchButton').click();break;case 'import':if(activeSource()==='Cloud'){if(connected())await refreshCloud();else connectDialog()}else chooseImport(v);break;case 'photo-guide':photoGuideAct(v);break;case 'paste-photos':await pastePhotos();break;case 'import-history':if(!importBusy)showImportHistory();break;case 'import-trash-yes':finishTrashDecision(true);break;case 'import-trash-no':finishTrashDecision(false);break;case 'select':selecting=!selecting;selected.clear();render();break;case 'selectall':{let list=visible().filter(media).filter(x=>!group||group==='全部照片'||(group==='个人收藏'?favorite(x,source):(x.groups||[]).includes(group))).filter(x=>view!=='视频'||kind(x)==='videos').filter(x=>view!=='收藏'||favorite(x,source));selected=new Set(list.map(x=>x.id));render();break}case 'openitem':{let x=current(v);if(localGallery()&&x){if(selecting)toggleDetailPick(v);else openDetail(v);break}if(selecting&&tab==='Album'){selected.has(v)?selected.delete(v):selected.add(v);render()}else await showItem(x,activeSource());break}case 'gridback':case 'gridclose':{selected.clear();selecting=false;if(group||a==='gridclose'){group='';view='按相册';save('view',view)}render();window.scrollTo(0,0);queueShortcutHeaderTop();break}case 'detailshare':shareRecords(detailId?items.filter(x=>x.id===detailId&&!x.deleted):detailItems().filter(x=>selected.has(x.id)));break;case 'detailback':case 'detailclose':closeDetail();break;case 'detailcrop':openCrop();break;case 'crop-reset':if(!cropSaving)cropSession?.editor.reset();break;case 'crop-save':await saveCrop();break;case 'detailpick':toggleDetailPick(v);break;case 'detailrename':detailRename(v);break;case 'detailsavename':await saveDetailName(v);break;case 'detailall':{const xs=detailItems();if(xs.length&&xs.every(x=>selected.has(x.id))){selected.clear();selecting=false}else{selected=new Set(xs.map(x=>x.id));selecting=selected.size>0}render();break}case 'detailheart':{const x=items.find(y=>y.id===v&&!y.deleted);if(x)await guardedSortWrite(x.id,{favorite:!x.favorite},{favorite:!!x.favorite});render();break}case 'detailremove':{if(!customAlbum())break;const ids=detailId?[detailId]:detailItems().filter(x=>selected.has(x.id)).map(x=>x.id);if(ids.length)await detailRemove(ids);else toast('请先选择照片');break}case 'detailtrash':{const ids=detailId?[detailId]:detailItems().filter(x=>selected.has(x.id)).map(x=>x.id);if(ids.length){if(confirm(t('将 '+ids.length+' 项移至软件回收站？')))await detailDelete(ids)}else quickSort.open({trash:true});break}case 'albumaddphotos':if(!importBusy&&localGallery()&&!detailId)openImportPicker('media','',customAlbum()?group:'');break;case 'albumrename':if(customAlbum())newName('修改相册名称','savealbumrename',group);break;case 'savealbumrename':await renameAlbum(v,$('#newName').value.trim());break;case 'albumadd':newName('新建相册','savealbum');break;case 'savealbum':{let n=$('#newName').value.trim();if(!n||albums.includes(n)||['全部照片','个人收藏'].includes(n))throw Error('请输入未使用的相册名称');addAlbum(n);close();view='按相册';group=n;query='';selecting=false;selected.clear();save('view',view);render();break}case 'newfolder':newName('新建文件夹','savefolder');break;case 'savefolder':{let n=$('#newName').value.trim(),f=load('folders',[]);if(!n||f.includes(n))throw Error('请输入未使用的文件夹名称');f.push(n);save('folders',f);close();render();break}case 'newcontact':show(title('新建联系人')+'<input id="contactName" placeholder="姓名"><input id="contactPhone" type="tel" placeholder="电话"><input id="contactEmail" type="email" placeholder="邮箱">'+btn('保存','savecontact','','primary'));break;case 'savecontact':{let n=$('#contactName').value.trim(),p=$('#contactPhone').value.trim(),e=$('#contactEmail').value.trim();if(!n)throw Error('请填写姓名');const safe=s=>s.replace(/[\r\n]/g,' ').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,');let b=new File([`BEGIN:VCARD\r\nVERSION:3.0\r\nFN:${safe(n)}\r\nN:${safe(n)};;;;\r\nTEL:${safe(p)}\r\nEMAIL:${safe(e)}\r\nEND:VCARD\r\n`],n+'.vcf',{type:'text/vcard'});close();await importFiles([b],'contacts');break}case 'newnote':show(title('新建笔记')+'<input id="noteName" placeholder="标题"><textarea id="noteBody" rows="6" placeholder="内容"></textarea>'+btn('保存','savenote','','primary'));break;case 'savenote':{let n=$('#noteName').value.trim();if(!n)throw Error('请填写标题');let b=new File([$('#noteBody').value],n+'.txt',{type:'text/plain'});close();await importFiles([b],'notes');break}case 'hideModule':layouts[tab]=layouts[tab].filter(x=>x!==v);save('layouts',layouts);render();break;case 'addModule':show(title('添加模块')+modules.filter(x=>!layouts[tab].includes(x[0])).map(([k,n])=>`<div class="listitem"><span class="grow">${n}</span>${btn('+','enableModule',k)}</div>`).join('')+`<p class="muted">隐藏模块不删除数据，也不改变备份规则。</p>`);break;case 'enableModule':layouts[tab].push(v);save('layouts',layouts);render();close();break;case 'assignone':chooseGroups([v]);break;case 'assignselected':chooseGroups([...selected]);break;case 'applygroup':{let o=JSON.parse(v);await groupApply(o.ids,o.n);break}case 'favorite':case 'favselected':{let s=activeSource(),ids=a==='favorite'?[v]:[...selected];for(let id of ids){let x=dataset(s).find(y=>y.id===id);if(!x)continue;if(s==='Local')await put({...x,favorite:a==='favorite'?!x.favorite:true});else await cloudPatch(id,{starred:a==='favorite'?!x.starred:true})}close();await refresh();if(s==='Cloud')await refreshCloud();break}case 'trash':case 'trashselected':{let ids=a==='trash'?[v]:[...selected];if(ids.length&&confirm(t(`将 ${ids.length} 项移至软件回收站？`)))await softDelete(ids);break}case 'restore':{let x=items.find(y=>y.id===v);await put({...x,deleted:null});await refresh();break}case 'purge':if(confirm(t('彻底删除软件内的这份文件？此操作不可撤销。'))){await erase(v);await refresh()}break;case 'clean':await scanVerified();break;case 'applyclean':throw Error('本版不支持自动删除');case 'connect':connectDialog();break;case 'authorize':authorizeDrive();break;case 'disconnect':{let old=token;clearBinding();if(old&&globalThis.google?.accounts?.oauth2)google.accounts.oauth2.revoke(old,()=>{});close();render();break}case 'cloudrefresh':await refreshCloud();break;case 'cloudview':await cloudPreview(v);break;case 'localsync':localSyncDialog();break;case 'localfolder':await localFolder();break;case 'localrescan':if(localRefFolder)await readFolder(localRefFolder);break;case 'localpick':localPick();break;case 'localrefs':localRefView();break;case 'localprev':localRefPage--;localRefView();break;case 'localnext':localRefPage++;localRefView();break;case 'localrefview':localRefPreview(Number(v));break;case 'sort':startSort();break;case 'cloudimport':if(!connected())connectDialog();else await refreshCloud();break;case 'download':{let x=current(v);if(x){if(activeSource()==='Cloud'&&x.size>32*1024*1024){show(title(x.name,true)+'<a target="_blank" rel="noopener noreferrer" href="https://drive.google.com/open?id='+encodeURIComponent(v)+'">'+t('在 Google Drive 打开')+'</a>');break}download(activeSource()==='Local'?x.blob:await cloudBlob(v),x.name)}break}case 'about':show(title('关于软件')+`<p>Goldy Magic Drive · 金耀魔法云盘</p><p>${VERSION}</p><p>应用网址 · <a href="https://goldy-apps.github.io/drive/">https://goldy-apps.github.io/drive/</a></p><p>由浏览器保管已导入副本；临时读取不写入数据库。没有云备份和系统原图删除功能。</p>`);break}}
 
 /* Photo grid zoom only. No media bytes are modified or duplicated. */
 let photoColumns=Math.max(2,Math.min(5,Math.round(Number(load('photoColumns',3))||3)));
@@ -802,10 +929,42 @@ const detailDelete=ids=>changeDetailItems(ids,'trash'),detailRemove=ids=>changeD
 async function moveToShortcut(ids,name){if(detailBusy)return;const chosen=[...new Set(ids)].filter(id=>typeof id==='string'&&id);if(!chosen.length){toast('未选择有效照片');return}detailBusy=true;try{const results=await moveAlbumRecords(chosen,name);appendDetailUndo(moveUndoEntries(results));selected.clear();selecting=false;render();toast(moveResultMessage(results,name))}catch(e){fail(e)}finally{detailBusy=false}}
 function clearDetailGesture(){const g=detailGesture;if(!g)return;clearTimeout(g.timer);g.ghost?.remove();g.target?.classList.remove('drive-drop-target');detailGesture=null}
 function beginDetailGesture(e){if(detailBusy||e.target.closest('.drive-detail-heart,video,.drive-rename,.drive-shortcut-bar'))return;const cover=e.target.closest('.albumCard');const el=e.target.closest('[data-drag-id]');if(!el&&!cover)return;const p=e.touches[0];detailGesture={id:el?.dataset.dragId,cover:cover?.dataset.val,x:p.clientX,y:p.clientY,el:el||cover,armed:false,drag:false,viewer:!!detailId};const g=detailGesture;g.timer=setTimeout(()=>{if(detailGesture!==g)return;g.armed=true;if(!g.viewer&&!g.cover){selecting=true;selected.add(g.id);syncSelectionUI()}},400)}
-function detailTarget(x,y){const target=document.elementFromPoint(x,y)?.closest('.drive-detail-trash,.drive-detail-remove,[data-drop-album]');if(!target||target.disabled)return null;if(target.dataset.dropAlbum){const r=target.getBoundingClientRect(),sc=target.closest('.drive-shortcut-scroll').getBoundingClientRect();if(x<r.left+3||x>r.right-3||y<r.top+3||y>r.bottom-3||x<sc.left||x>sc.right)return null}return target}
+function detailTarget(x,y){const target=document.elementFromPoint(x,y)?.closest('.drive-detail-share,.drive-detail-trash,.drive-detail-remove,[data-drop-album]');if(!target||target.disabled)return null;if(target.dataset.dropAlbum){const r=target.getBoundingClientRect(),sc=target.closest('.drive-shortcut-scroll').getBoundingClientRect();if(x<r.left+3||x>r.right-3||y<r.top+3||y>r.bottom-3||x<sc.left||x>sc.right)return null}return target}
 function moveDetailGesture(e){const g=detailGesture,p=e.touches[0],dx=p.clientX-g.x,dy=p.clientY-g.y;if(g.cover){if(Math.hypot(dx,dy)>12)clearDetailGesture();return}if(!g.armed){if(Math.hypot(dx,dy)>12){clearTimeout(g.timer);if(!g.viewer)clearDetailGesture();else if(e.cancelable)e.preventDefault()}return}if(e.cancelable)e.preventDefault();if(Math.hypot(dx,dy)>12)g.drag=true;if(!g.drag)return;if(!g.ghost){const img=g.el.querySelector('img');if(img){g.ghost=img.cloneNode();g.ghost.className='drive-detail-ghost';g.ghost.removeAttribute('data-drive-preview');document.body.append(g.ghost)}}if(g.ghost){g.ghost.style.left=p.clientX+'px';g.ghost.style.top=p.clientY+'px'}const target=detailTarget(p.clientX,p.clientY);g.target?.classList.remove('drive-drop-target');g.target=target;target?.classList.add('drive-drop-target')}
-function finishDetailGesture(e){const g=detailGesture,p=e.changedTouches[0];if(!g||!p){clearDetailGesture();return}const dx=p.clientX-g.x,dy=p.clientY-g.y,drop=g.drag&&g.target&&detailTarget(p.clientX,p.clientY)===g.target?g.target:null;clearDetailGesture();if(drop){if(e.cancelable)e.preventDefault();suppressPhotoClickUntil=Date.now()+600;const ids=!g.viewer&&selected.has(g.id)?[...selected]:[g.id];if(drop.dataset.dropAlbum)moveToShortcut(ids,drop.dataset.dropAlbum);else if(drop.classList.contains('drive-detail-remove'))detailRemove(ids);else detailDelete(ids);return}if(g.armed){if(e.cancelable)e.preventDefault();suppressPhotoClickUntil=Date.now()+600;if(g.cover){group=g.cover;view='按相册';save('view',view);selected.clear();selecting=true;render()}else if(!g.viewer)syncSelectionUI();return}if(g.viewer){if(dy>65&&dy>Math.abs(dx)*1.2){if(e.cancelable)e.preventDefault();closeDetail()}else if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.2){if(e.cancelable)e.preventDefault();detailStep(dx<0?1:-1)}}}
-app.addEventListener('dragstart',e=>{if(localGallery()&&e.target.closest('[data-drag-id],.albumCard,.drive-shortcut'))e.preventDefault()});
+function finishDetailGesture(e){const g=detailGesture,p=e.changedTouches[0];if(!g||!p){clearDetailGesture();return}const dx=p.clientX-g.x,dy=p.clientY-g.y,drop=g.drag&&g.target&&detailTarget(p.clientX,p.clientY)===g.target?g.target:null;clearDetailGesture();if(drop){if(e.cancelable)e.preventDefault();suppressPhotoClickUntil=Date.now()+600;const ids=!g.viewer&&selected.has(g.id)?[...selected]:[g.id];dropDetailPhotos(drop,ids);return}if(g.armed){if(e.cancelable)e.preventDefault();suppressPhotoClickUntil=Date.now()+600;if(g.cover){group=g.cover;view='按相册';save('view',view);selected.clear();selecting=true;render()}else if(!g.viewer)syncSelectionUI();return}if(g.viewer){if(dy>65&&dy>Math.abs(dx)*1.2){if(e.cancelable)e.preventDefault();closeDetail()}else if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.2){if(e.cancelable)e.preventDefault();detailStep(dx<0?1:-1)}}}
+function dropDetailPhotos(drop,ids){
+ if(drop.hasAttribute('data-drop-album'))moveToShortcut(ids,drop.dataset.dropAlbum);
+ else if(drop.classList.contains('drive-detail-share'))shareRecords(detailItems().filter(x=>ids.includes(x.id)));
+ else if(drop.classList.contains('drive-detail-remove'))detailRemove(ids);
+ else detailDelete(ids);
+}
+let desktopDrag=null;
+function clearDesktopDrag(){desktopDrag?.target?.classList.remove('drive-drop-target');desktopDrag=null}
+app.addEventListener('dragstart',e=>{
+ if(!localGallery())return;
+ const id=e.target.closest('.photo[data-drag-id]')?.dataset.dragId;
+ if(!id||!e.dataTransfer)return;
+ desktopDrag={id,target:null};
+ e.dataTransfer.effectAllowed='move';
+ e.dataTransfer.setData('text/plain','');
+});
+app.addEventListener('dragover',e=>{
+ if(!desktopDrag)return;
+ const target=detailTarget(e.clientX,e.clientY);
+ desktopDrag.target?.classList.remove('drive-drop-target');
+ desktopDrag.target=target;
+ if(target){e.preventDefault();target.classList.add('drive-drop-target')}
+});
+app.addEventListener('drop',e=>{
+ if(!desktopDrag)return;
+ const {id}=desktopDrag,target=detailTarget(e.clientX,e.clientY);
+ clearDesktopDrag();
+ if(!target||!localGallery())return;
+ e.preventDefault();
+ dropDetailPhotos(target,selected.has(id)?[...selected]:[id]);
+});
+app.addEventListener('dragend',clearDesktopDrag);
+
 function finishPhotoTouch(e){if(detailGesture){finishDetailGesture(e);return}cancelPhotoHold();if(pinch&&e.touches.length<2){pinch=null;suppressPhotoClickUntil=Date.now()+450;if(e.cancelable)e.preventDefault()}}
 app.addEventListener('touchend',finishPhotoTouch,{passive:false});
 app.addEventListener('touchcancel',()=>{clearDetailGesture();cancelPhotoHold();pinch=null;suppressPhotoClickUntil=Date.now()+450});

@@ -291,9 +291,6 @@ body[data-drive-compact="1"] #app .drive-grid-top{display:flex!important;justify
 #app .drive-auto-top h2{text-align:center}
 #app .drive-auto svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #app .drive-auto-back,#app .drive-auto-history{border:0;background:transparent;box-shadow:none;color:inherit}
-#app .drive-auto-center{display:grid;justify-items:center;gap:8px;padding:16px;background:var(--ga-selected,var(--gh-soft,#e8f1fb));border-radius:12px}
-#app .drive-auto-center>svg{width:36px;height:36px}
-#app .drive-auto-center p,#app .drive-auto-rule p{margin:0;font-size:.85em;white-space:normal;line-height:1.4}
 #app .drive-auto-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #app .drive-auto-stats button{display:grid;justify-items:center;gap:4px;min-width:0;background:var(--ga-card,#fff);border:1px solid var(--gh-border,var(--line));color:inherit;box-shadow:none;padding:8px 2px}
 #app .drive-auto-stats strong{font-size:1.35em}
@@ -311,13 +308,6 @@ body[data-drive-compact="1"] #app .drive-grid-top{display:flex!important;justify
 #app .drive-auto-file span{min-width:0;overflow-wrap:anywhere}
 
 /* Compact automatic sort + four-across virtual albums. */
-#app .drive-auto-center{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--gh-border,var(--line));background:var(--ga-card,#fff);border-radius:9px;min-height:38px}
-#app .drive-auto-center>svg{width:23px;height:23px;flex:none}
-#app .drive-auto-center h2{flex:1;min-width:0}
-#app .drive-auto-center .drive-auto-switch{margin-left:auto}
-#app .drive-smart-link{flex:1;text-align:left;display:block;min-width:0;padding:0;border:0;background:transparent;box-shadow:none;color:inherit;white-space:normal}
-#app .drive-smart-link b{display:block}
-#app .drive-smart-chevron{border:0;background:transparent;box-shadow:none;color:inherit;font-size:23px}
 #app .drive-smart-section{min-width:0;display:grid;gap:5px;padding-bottom:8px;border-bottom:1px solid var(--gh-border,var(--line))}
 #app .drive-smart-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #app .drive-smart-scroll{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 18px)/4);gap:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x pan-y;scroll-snap-type:x proximity}
@@ -380,3 +370,42 @@ body[data-drive-compact="1"] #app .drive-grid-top{display:flex!important;justify
 #modal .drive-bind-status{font-size:11px;margin:6px 0 0;color:var(--muted);text-align:center}
 #modal .drive-bind-status:empty{display:none}
 #app .drive-cloud-favorite{position:absolute;top:4px;right:4px;color:var(--gh-ink);pointer-events:none}
+
+/* Shared album layout and compact auto-sort controls. */
+#app .drive-detail-dock:not(.drive-full-photo .drive-detail-dock){
+  --drive-dock-side:clamp(12px,5vw,39px);
+  padding-inline:max(var(--drive-dock-side),env(safe-area-inset-left,0px)) max(var(--drive-dock-side),env(safe-area-inset-right,0px));
+}
+#app .drive-empty-import{text-align:center;padding:14px 10px}
+#app .drive-empty-import p{margin:0 0 8px}
+#app .drive-empty-actions{display:flex;justify-content:center;gap:14px}
+#app .drive-empty-actions button{display:grid;justify-items:center;align-content:center;gap:3px;min-height:44px;margin:0;padding:3px 8px;background:transparent;border:none;box-shadow:none;color:var(--muted)}
+#app .drive-empty-actions svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;opacity:.72}
+#app .drive-auto{gap:8px}
+#app .drive-auto-heading{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0}
+#app .drive-auto-heading h2{margin:0;font-size:14px}
+#app .drive-auto-top :is(.drive-auto-back,.drive-auto-close){display:grid;place-items:center;width:36px;height:36px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:inherit}
+#app .drive-auto-top .drive-auto-close{color:#bf626a}
+#app .drive-auto-top svg{width:19px;height:19px}
+#app .drive-auto-stats button{display:flex;justify-content:center;align-items:center;gap:4px;padding:4px 2px;min-height:33px;border-radius:7px}
+#app .drive-auto-stats svg{width:14px;height:14px}
+#app .drive-auto-stats strong{font-size:12px}
+#app .drive-auto-stats span{font-size:10px}
+#app .drive-auto .drive-auto-rule-title{font-size:11px}
+#app .drive-auto-rules{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#app .drive-auto-rules .drive-auto-rule{display:grid;justify-items:center;gap:1px;padding:2px 1px 3px;border:1px solid var(--gh-border,var(--line));border-radius:7px;background:var(--ga-card,#fff);font-size:10px}
+#app .drive-auto-rule>div{display:flex;align-items:center;gap:4px}
+#app .drive-auto-rule svg{width:13px;height:13px}
+#app .drive-auto-rule .drive-auto-switch{width:28px;min-width:28px;height:16px;min-height:16px;padding:2px;margin:5px 0}
+#app .drive-auto-rule .drive-auto-switch span{width:12px;height:12px}
+#app .drive-smart-title button:not([role=switch]){min-height:30px;padding:2px 6px;font-size:10px}
+#app .drive-guide-target{outline:2px solid var(--goldy-theme-base,#4671a5);outline-offset:-2px}
+#drive-photo-guide[hidden]{display:none}
+#drive-photo-guide{position:fixed;z-index:700;width:min(292px,calc(100vw - 24px));box-sizing:border-box;padding:10px 12px;border:1px solid var(--gh-border,#aabed5);border-radius:10px;background:var(--ga-card,#fff);color:var(--gh-ink,#345d89);font-size:13px;box-shadow:0 4px 20px #172d4c30}
+#drive-photo-guide p{margin:4px 0 9px}
+#drive-photo-guide::after{position:absolute;left:var(--guide-arrow);width:0;height:0;transform:translateX(-50%);border:7px solid transparent;pointer-events:none}
+#drive-photo-guide[data-arrow=up]::after{content:"";bottom:100%;border-bottom-color:var(--gh-border,#aabed5)}
+#drive-photo-guide[data-arrow=down]::after{content:"";top:100%;border-top-color:var(--gh-border,#aabed5)}
+.drive-guide-buttons{display:flex;justify-content:flex-end;gap:5px}
+.drive-guide-buttons button{margin:0;min-height:30px;padding:3px 7px;font-size:12px}
+.drive-guide-buttons .drive-guide-first{visibility:hidden}
