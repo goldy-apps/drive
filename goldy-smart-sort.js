@@ -22,9 +22,7 @@ export function cluster(rows,features){
 export async function imageFeature(blob){
  let img,url;
  try{
-  if(typeof createImageBitmap==='function'){try{img=await createImageBitmap(blob,{resizeWidth:90,resizeHeight:80,resizeQuality:'low'})}catch{}}
-  // Preserve actual aspect ratio: use natural dimensions from a local image.
-  if(img){img.close?.();img=null}
+  // Decode once; retain the real aspect ratio and downsample only for analysis.
   url=URL.createObjectURL(blob);img=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(Error('decode'));i.src=url});
   const ratio=img.naturalWidth/img.naturalHeight;if(!Number.isFinite(ratio)||ratio<=0)return null;
   const canvas=document.createElement('canvas');canvas.width=9;canvas.height=8;const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)return null;
