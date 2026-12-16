@@ -362,3 +362,29 @@ body[data-drive-compact="1"] #app .drive-grid-top{display:flex!important;justify
 #modal .drive-import-entry{margin-top:0;gap:6px}
 #modal .drive-import-entry button{flex:1}
 #modal:has(.drive-crop-stage),#modal:has(.drive-import-nine){width:min(94vw,510px)}
+
+/* Album-only pinch scaling, independent from photo grid. */
+#app .album-photo-content .album-cover-grid{grid-template-columns:repeat(var(--drive-album-cols,3),minmax(0,1fr))}
+#app .album-cover-grid .albumCard b{font-size:var(--drive-album-label,12px);line-height:1.35;overflow-wrap:anywhere}
+#app .album-cover-grid .albumCard b small{font-size:inherit}
+/* Photo, controls and filmstrip use independent layers; controls never resize photo. */
+#app .drive-full-photo.is-immersive{position:absolute;inset:0;display:block;isolation:isolate}
+#app .drive-full-photo.is-immersive .drive-detail-large{position:absolute;inset:0;width:100%;height:100%;background:var(--goldy-page-bg,#f2f6fc);overflow:hidden;touch-action:none}
+#app .drive-full-photo.is-immersive .drive-detail-large>img{display:block;width:100%;height:100%;object-fit:contain;transform-origin:center;pointer-events:none}
+#app .drive-full-photo.is-immersive .drive-photo-top{position:absolute;z-index:4;top:env(safe-area-inset-top,0px);left:0;right:0;min-height:44px;display:flex;align-items:center;gap:3px;padding:3px 5px;background:color-mix(in srgb,var(--goldy-page-bg,#FAFCFF) 72%,transparent)!important}
+#app .drive-full-photo.is-immersive .drive-photo-top>button{flex:0 0 36px;width:36px;height:38px;background:transparent!important}
+#app .drive-full-photo.is-immersive .drive-detail-view-meta{flex:1;min-width:0;padding:0;gap:1px;display:flex;align-items:center;justify-content:center;color:var(--gh-ink,#33568d)}
+#app .drive-full-photo.is-immersive .drive-detail-view-meta>span{font-size:clamp(10px,3.2vw,15px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#app .drive-full-photo.is-immersive .drive-detail-view-meta .drive-rename{flex:0 0 30px;width:30px;height:38px;min-height:38px}
+#app .drive-full-photo.is-immersive .drive-view-favorite{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 52px);z-index:4}
+#app .drive-full-photo.is-immersive .drive-view-favorite .drive-detail-heart{position:static;width:44px;height:44px;color:#161616;background:#ffffffb8;border-radius:50%;transform:scale(var(--drive-fav-scale,1));transform-origin:top right}
+#app .drive-full-photo.is-immersive .drive-view-favorite .drive-detail-heart svg{width:23px;height:23px}
+#app .drive-full-photo.is-immersive .drive-view-favorite .drive-detail-heart.is-favorite{color:var(--goldy-theme-base,var(--gh-ink,#33568d))}
+#app .drive-full-photo.is-immersive .drive-view-bottom{position:absolute;z-index:4;bottom:env(safe-area-inset-bottom,0px);left:0;right:0;display:flex;flex-direction:column;gap:3px}
+#app .drive-full-photo.is-immersive .drive-filmstrip{position:relative;display:flex;gap:4px;padding:4px 7px;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;overscroll-behavior-x:contain;scrollbar-width:none;background:transparent}
+#app .drive-full-photo.is-immersive .drive-filmstrip::-webkit-scrollbar{display:none}
+#app .drive-full-photo.is-immersive .drive-film-thumb{flex:0 0 44px;height:44px;min-height:0;padding:1px;border-radius:5px;overflow:hidden;border:1px solid #ffffff99;background:#ffffff55}
+#app .drive-full-photo.is-immersive .drive-film-thumb[aria-current=true]{border:2px solid var(--gh-ink,#33568d);outline:1px solid white;outline-offset:-3px}
+#app .drive-full-photo.is-immersive .drive-film-thumb :is(img,video){width:100%;height:100%;object-fit:cover;pointer-events:none}
+#app .drive-full-photo.is-immersive .drive-detail-dock{display:flex;justify-content:space-around;position:relative;inset:auto;transform:none;width:100%;background:color-mix(in srgb,var(--goldy-page-bg,#FAFCFF) 72%,transparent);border:0}
+#app .drive-full-photo.is-immersive.controls-hidden :is(.drive-photo-top,.drive-view-bottom,.drive-view-favorite){visibility:hidden;pointer-events:none}
