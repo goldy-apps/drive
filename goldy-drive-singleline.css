@@ -363,7 +363,7 @@ body[data-drive-compact="1"] #app .drive-grid-top{display:flex!important;justify
 #modal:has(.drive-bind-panel){width:min(240px,calc(100vw - 24px));padding:12px}
 #modal .drive-bind-panel>.row.between{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}
 #modal .drive-bind-panel h2{font-size:14px;margin:0;color:var(--gh-ink)}
-#modal .drive-bind-panel [data-act="close"]{color:#b83f46;background:transparent;border:0;box-shadow:none}
+#modal .drive-bind-panel [data-act="close"]{display:inline-grid;place-items:center;flex:0 0 24px;width:24px;height:24px;min-width:24px;min-height:24px;padding:0;margin:0;border:0;border-radius:50%;background:var(--goldy-shell-theme-light,var(--gh-border,#e0edfc));color:var(--gh-ink,#345c96);box-shadow:none;font-size:14px;line-height:1;outline:none} #modal .drive-bind-panel [data-act="close"]:focus-visible{outline:2px solid var(--gh-ink,#345c96);outline-offset:2px}
 #modal .drive-bind-provider{display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;width:100%;background:var(--ga-white,#fff);border:1px solid var(--gh-border);color:var(--gh-ink);border-radius:6px;font-weight:600}
 #modal .drive-provider-logo{width:24px;height:24px;flex:none}
 #modal .drive-bind-chevron{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6}
@@ -458,3 +458,6 @@ body[data-drive-tab="Cloud"] #app .file-tile>.drive-detail-heart:not(.is-favorit
 #app .drive-similar-empty{padding:35px 15px;text-align:center;color:#8493a5}
 #app .drive-similar-enable{width:100%;padding:18px;border:1px dashed #a6c0e1;border-radius:12px;background:transparent;color:inherit;box-shadow:none}
 @media(prefers-reduced-motion:reduce){#app .drive-similar-photo.is-editable{animation:none}}
+
+/* 20261217-1452: matched solid source icons, no change to source bar sizing. */
+#app .drive-photo-sources .drive-source-icon{width:14px;height:14px;fill:none;stroke:none}
