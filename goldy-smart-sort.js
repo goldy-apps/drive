@@ -26,6 +26,12 @@ export async function imageFeature(blob){
   url=URL.createObjectURL(blob);img=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(Error('decode'));i.src=url});
   const ratio=img.naturalWidth/img.naturalHeight;if(!Number.isFinite(ratio)||ratio<=0)return null;
   const canvas=document.createElement('canvas');canvas.width=9;canvas.height=8;const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)return null;
-  ctx.fillStyle='#fff';ctx.fillRect(0,0,9,8);ctx.drawImage(img,0,0,9,8);const p=ctx.getImageData(0,0,9,8);return pixelFeature(p.data,9,8,ratio);
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,9,8);ctx.drawImage(img,0,0,9,8);const p=ctx.getImageData(0,0,9,8);const f=pixelFeature(p.data,9,8,ratio);if(!f)return null;
+  // Quality heuristic: actual resolution, edge sharpness and usable exposure.
+  canvas.width=64;canvas.height=64;ctx.fillStyle='#fff';ctx.fillRect(0,0,64,64);ctx.drawImage(img,0,0,64,64);
+  const d=ctx.getImageData(0,0,64,64).data,l=new Float32Array(4096);let clipped=0,edge=0;
+  for(let i=0;i<l.length;i++){l[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];if(l[i]<12||l[i]>243)clipped++}
+  for(let y=1;y<63;y++)for(let x=1;x<63;x++){const i=y*64+x;edge+=Math.abs(4*l[i]-l[i-1]-l[i+1]-l[i-64]-l[i+64])}
+  f.quality=4*Math.log2(Math.max(1,img.naturalWidth*img.naturalHeight))+Math.min(30,edge/3844)*.8-12*clipped/4096;return f;
  }catch{return null}finally{if(img){img.onload=null;img.onerror=null;img.removeAttribute('src')}if(url)URL.revokeObjectURL(url)}
 }
