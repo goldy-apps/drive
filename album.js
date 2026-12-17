@@ -1,3 +1,4 @@
+import {assertSystemMutation} from './goldy-system-folders.js';
 import {screenshotEvidence,imageFeature,similar,cluster} from './goldy-smart-sort.js?v=20261217-1345';
 import {renderMePage} from './goldy-drive-me.js?v=20261217-1255';
 import {makeBackup,readBackup} from './goldy-drive-backup.js?v=20261216-0038';
@@ -1102,6 +1103,7 @@ async function cloudWriteRequest(ctx,url,method,body,contentType='application/js
  const result=await r.json();assertCloudContext(ctx);if(!result.id)throw Error('Google Drive did not return a file ID');return result
 }
 async function cloudPatch(ctx,id,patch,extra={}){
+ assertCloudContext(ctx);await assertSystemMutation({read:driveJSON,id,method:'PATCH',patch,extra});assertCloudContext(ctx);
  if(memoryLibrary){if(!scopedDrive)throw Error('Library not initialized');await scopedDrive.verifyFile(id);if(extra.addParents)await scopedDrive.verifyParent(extra.addParents);assertCloudContext(ctx)}
  return cloudWriteRequest(ctx,cloudApi+'/'+encodeURIComponent(id)+'?'+new URLSearchParams({fields:cloudFields,...extra}),'PATCH',JSON.stringify(patch))
 }
