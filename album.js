@@ -7,11 +7,12 @@ import {readPhotoDate,photoSortTime} from './goldy-photo-date.js?v=20261215-2301
 import {createQuickSort} from "./goldy-quick-sort.js?v=20261217-0743";
 import {t,localize,currentLanguage,setLanguage} from "./goldy-drive-language.js?v=20261217-1159";
 import {createMemoryScope,aiRevisions,aiHasUpdates} from './goldy-memory-library-scope.js?v=20261217-1547';
-const VERSION='20261217-1547', $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal'), picker=$('#picker');
+const VERSION='20261217-1620', $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal'), picker=$('#picker');
 const at=(zh,en)=>currentLanguage()==='en'?en:zh;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const userText=x=>'<span data-drive-user>'+esc(x)+'</span>';
 const memoryLibrary=document.body.dataset.driveLibrary==='memory';
+const memoryEditorBridge=memoryLibrary&&new URLSearchParams(location.search).get('mode')==='editor';if(memoryEditorBridge)document.body.dataset.memoryEditorBridge='true';
 const storageKey=k=>(memoryLibrary&&!k.startsWith('driveHintV1:')?'goldy.memory.library.':'goldy.album.')+k;
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(storageKey(k)))??d}catch{return d}}, save=(k,v)=>localStorage.setItem(storageKey(k),JSON.stringify(v));
 const modules=[['photos','照片与相册','▧'],['videos','视频','▷'],['files','文件','▤'],['contacts','通讯录','♙'],['audio','录音','♫'],['notes','笔记','▣'],['favorites','收藏','♡'],['trash','最近删除','♲']];
@@ -977,7 +978,7 @@ function fileContent(rows){if(!rows.length||fileView!=='按时间')return fileGr
 function cloudPage(){
  if(autoSortPage&&fileSource==='Local')return autoSortMarkup();
  const rows=fileRows(),all=rows.length&&rows.every(x=>selected.has(x.id));
- const scopedStatus=memoryLibrary?(fileSource==='Local'?(!localMemoryReady?'<div class="card">'+at('正在读取本地记忆','Loading local memory')+'</div>':''):!connected()?'<div class="card">'+btn(at('连接个人云盘','Connect personal Drive'),'connect','','primary')+'</div>':!cloudFilesReady?'<div class="card">'+btn(at('读取专属目录','Load library'),'cloudrefresh','','primary')+'</div>':''):'';
+ const scopedStatus='';
  return sourceTabs(fileSource,false,true)+scopedStatus+toolbar(true)+'<div class="album-filters">'+albumFilterBar(true)+'</div><div class="drive-sticky-albums">'+fileShortcutBar()+'</div>'+
  (selecting?'<div class="drive-detail-header"><span class="drive-detail-title">'+at('已选','Selected')+' '+selected.size+'</span>'+btn(all?at('取消全选','Deselect all'):at('全选','Select all'),'file-all')+'</div>':'')+
  '<div class="album-photo-content">'+fileContent(rows)+'</div>'+detailDock(null,true);
@@ -1054,7 +1055,7 @@ function authorizeDrive(silent=false){
  const client=oauth.initTokenClient({client_id:DRIVE_CLIENT_ID,scope:DRIVE_SCOPE,include_granted_scopes:false,callback:r=>run(async()=>{
   driveAuthorizing=false;if(epoch!==bindingEpoch)return;if(r.error||!r.access_token||!oauth.hasGrantedAllScopes(r,DRIVE_SCOPE)){if(silent)return connectDialog();throw Error('未取得网盘完整读写授权')}
   token=r.access_token;tokenUntil=Date.now()+Math.max(0,Number(r.expires_in)-60)*1000;
-  try{const info=await driveJSON('about?fields=user(emailAddress,displayName,permissionId)');if(epoch!==bindingEpoch)return;cloudAccount=info.user?.emailAddress||info.user?.displayName||'';if(!cloudAccount)throw Error('无法确认网盘账号');if(owner!==driveOwner()||(silent&&cloudAccount.toLowerCase()!==hint.toLowerCase()))throw Error('网盘账号已变更，请重新绑定');driveBoundOwner=owner;libraryDriveId=String(info.user?.permissionId||'');if(memoryLibrary&&!libraryDriveId)throw Error('无法验证个人网盘账户');saveDriveHint(owner,cloudAccount);close();if(tab===targetTab&&source===targetSource){if(tab==='Me'){tab='Album';source='Cloud';save('tab',tab);save('source',source)}render()}await refreshCloud()}catch(e){if(epoch===bindingEpoch){clearBinding();render()}throw e}
+  try{const info=await driveJSON('about?fields=user(emailAddress,displayName,permissionId)');if(epoch!==bindingEpoch)return;cloudAccount=info.user?.emailAddress||info.user?.displayName||'';if(!cloudAccount)throw Error('无法确认网盘账号');if(owner!==driveOwner()||(silent&&cloudAccount.toLowerCase()!==hint.toLowerCase()))throw Error('网盘账号已变更，请重新绑定');driveBoundOwner=owner;libraryDriveId=String(info.user?.permissionId||'');if(memoryLibrary&&!libraryDriveId)throw Error('无法验证个人网盘账户');saveDriveHint(owner,cloudAccount);close();if(tab===targetTab&&source===targetSource){if(tab==='Me'){tab='Album';source='Cloud';save('tab',tab);save('source',source)}render()}await refreshCloud();if(memoryEditorBridge)memoryReply('goldy-memory-editor-authorized',{owner:driveOwner()})}catch(e){if(epoch===bindingEpoch){clearBinding();render()}if(memoryEditorBridge)memoryReply('goldy-memory-editor-error',{error:String(e.message||e)});throw e}
  }),error_callback:()=>{driveAuthorizing=false;if(epoch===bindingEpoch){if(silent)connectDialog();else toast('未完成 Google 授权')}}});
  try{client.requestAccessToken(silent?{prompt:'none',login_hint:hint}:hint?{prompt:'',login_hint:hint}:{prompt:'select_account'})}catch(e){driveAuthorizing=false;if(silent)connectDialog();else throw e}
 }
@@ -1098,6 +1099,55 @@ async function cloudCreateFolder(ctx,name,parent){
  if(memoryLibrary){if(!scopedDrive)throw Error('Library not initialized');if(parent!==scopedDrive.rootId)throw Error(at('请在全部文件中创建文件夹','Create folders from All files'));await scopedDrive.verifyParent(parent);assertCloudContext(ctx)}
  return cloudWriteRequest(ctx,cloudApi+'?fields='+encodeURIComponent(cloudFields),'POST',JSON.stringify({name,mimeType:'application/vnd.google-apps.folder',parents:[parent]}))
 }
+
+/* Shared Memory editor RPC. No OAuth tokens or Google account credentials leave this frame. */
+let memoryRecordSnapshot=null, memoryRecordBusy=false;
+const memoryReply=(type,data={})=>{if(memoryEditorBridge&&parent!==window)parent.postMessage({type,...data},location.origin)};
+function memoryRecordOwner(){return driveOwner()}
+function validateMemoryRecord(n){if(!n||typeof n!=='object'||! /^[a-zA-Z0-9_-]{1,128}$/.test(n.id)||typeof n.text!=='string'||!Number.isFinite(n.created)||!Number.isFinite(n.updated)||JSON.stringify(n).length>1000000)throw Error('Invalid memory record');return n}
+async function readMemoryRecords(){
+ const ctx=cloudContext();if(!scopedDrive||!cloudFilesReady)throw Error('Library not ready');
+ const snap=scopedDrive.snapshot();const found=snap.files.filter(x=>x.parents?.includes(snap.rootId)&&x.appProperties?.goldyMemoryRecord&&x.mimeType==='application/json');
+ if(found.length>500)throw Error('Memory library exceeds current 500-record read limit');
+ const records=[];const seen=new Set();
+ for(const f of found){await scopedDrive.verifyFile(f.id);assertCloudContext(ctx);const n=validateMemoryRecord(await driveJSON('files/'+encodeURIComponent(f.id)+'?alt=media'));if(n.id!==f.appProperties.goldyMemoryRecord||seen.has(n.id))throw Error('Duplicate or invalid record identity');seen.add(n.id);records.push({...n,_driveId:f.id,_driveVersion:String(f.version??f.modifiedTime??'')})}
+ assertCloudContext(ctx);memoryRecordSnapshot=records;return records;
+}
+async function writeMemoryRecord(n){
+ validateMemoryRecord(n);const ctx=cloudContext();if(!scopedDrive||!cloudFilesReady||cloudBusy||cloudWriting||memoryRecordBusy)throw Error('Cloud library busy or not ready');
+ memoryRecordBusy=true;
+ try{
+ const snap=await scopedDrive.refresh();assertCloudContext(ctx);const matches=snap.files.filter(f=>f.parents?.includes(snap.rootId)&&f.appProperties?.goldyMemoryRecord===n.id);
+ if(matches.length>1)throw Error('Duplicate memory record');
+ const old=matches[0];if(old){await scopedDrive.verifyFile(old.id);if(n._driveId!==old.id||String(old.version??old.modifiedTime??'')!==n._driveVersion)throw Error('Cloud record changed; refresh before editing')}else if(n._driveId)throw Error('Cloud record no longer exists');
+ await scopedDrive.verifyParent(snap.rootId);assertCloudContext(ctx);
+ const record={...n};delete record._driveId;delete record._driveVersion;
+ const label=String(n.document?.title||n.text).replace(/[\x00-\x1f]/g,' ').slice(0,80)||'Memory';
+ const metadata=old?{name:label+'.json'}:{name:label+'.json',mimeType:'application/json',parents:[snap.rootId],appProperties:{goldyMemoryRecord:n.id}};
+ const boundary='goldy_'+crypto.randomUUID(),body=new Blob(['--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(metadata)+'\r\n--'+boundary+'\r\nContent-Type: application/json\r\n\r\n'+JSON.stringify(record)+'\r\n--'+boundary+'--\r\n']);
+ const result=await cloudWriteRequest(ctx,'https://www.googleapis.com/upload/drive/v3/files'+(old?'/'+encodeURIComponent(old.id):'')+'?uploadType=multipart&fields=id,version,modifiedTime',old?'PATCH':'POST',body,'multipart/related; boundary='+boundary);
+ assertCloudContext(ctx);const saved={...record,_driveId:result.id,_driveVersion:String(result.version??result.modifiedTime??'')};cloudFilesReady=false;
+ return saved;
+ }finally{memoryRecordBusy=false}
+}
+if(memoryEditorBridge){
+ window.addEventListener('message',e=>{
+ if(e.origin!==location.origin||e.source!==parent||e.data?.type!=='goldy-memory-editor-request')return;
+ const d=e.data;const reply=(ok,data={})=>memoryReply('goldy-memory-editor-response',{requestId:d.requestId,ok,...data});
+ run(async()=>{
+ try{
+ if(!connected()){memoryReply('goldy-memory-editor-needs-auth');connectDialog();reply(false,{code:'auth'});return}
+ if(d.owner!==memoryRecordOwner())throw Error('Account mismatch');
+ if(!cloudFilesReady){if(cloudBusy)throw Error('Cloud library loading');await refreshMemoryLibrary()}
+ if(d.action==='connect'||d.action==='read'){reply(true,{records:await readMemoryRecords()});return}
+ if(d.action==='save'){const record=await writeMemoryRecord(d.record);reply(true,{record});try{await refreshMemoryLibrary()}catch{}return}
+ throw Error('Unsupported action');
+ }catch(err){reply(false,{error:String(err?.message||err)})}
+ });
+ });
+ modal.addEventListener('close',()=>memoryReply('goldy-memory-editor-dialog-closed'));
+}
+
 async function cloudUpload(ctx,file,parent){
  if(memoryLibrary){if(!scopedDrive)throw Error('Library not initialized');await scopedDrive.verifyParent(parent);assertCloudContext(ctx)}
  if(file.size>5*1024*1024)throw Error(at('本版单文件上传上限 5 MiB','This version supports files up to 5 MiB'));
@@ -1248,7 +1298,7 @@ app.addEventListener('contextmenu',e=>{if(e.target.closest('.photo,.drive-detail
 app.addEventListener('click',e=>{if(Date.now()<suppressPhotoClickUntil&&e.target.closest('.photo,.albumCard,.drive-detail-large,.drive-detail-heart,.drive-shortcut')){e.preventDefault();e.stopImmediatePropagation()}},true);
 
 window.addEventListener('goldy:drive-language',e=>{if(setLanguage(e.detail)){render();localize(modal);localize(document.getElementById('goldy-quick-sort'));localize(document.querySelector('.goldy-drive-search-row'));localize(document.getElementById('nav'))}});localize(document.querySelector('.goldy-drive-search-row'));
-document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){e.preventDefault();act(b.dataset.act,b.dataset.val||'').catch(fail)}});$('#searchButton').onclick=()=>{let q=prompt(t('输入文件名搜索（留空清除）'),query);if(q!==null){query=q.trim();render()}};if(!memoryLibrary&&'serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});void loadGIS().catch(()=>{});await refresh();if(memoryLibrary){requestLocalMemory();setInterval(()=>{if(fileSource==='Cloud'&&connected()&&!document.hidden&&!modal.open&&!selecting&&!cloudWriting&&!cloudBusy)run(refreshMemoryLibrary)},30000)}else setTimeout(()=>{if(!document.hidden)quickSort.checkExpiry().catch(fail)},5000);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){e.preventDefault();act(b.dataset.act,b.dataset.val||'').catch(fail)}});$('#searchButton').onclick=()=>{let q=prompt(t('输入文件名搜索（留空清除）'),query);if(q!==null){query=q.trim();render()}};if(!memoryLibrary&&'serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});void loadGIS().catch(()=>{});await refresh();if(memoryLibrary){requestLocalMemory();if(memoryEditorBridge){parent.postMessage({type:'goldy-memory-editor-ready'},location.origin)}else if(fileSource==='Cloud'&&!connected())connectDialog();setInterval(()=>{if(!memoryEditorBridge&&fileSource==='Cloud'&&connected()&&!document.hidden&&!modal.open&&!selecting&&!cloudWriting&&!cloudBusy)run(refreshMemoryLibrary)},30000)}else setTimeout(()=>{if(!document.hidden)quickSort.checkExpiry().catch(fail)},5000);
 // Upgrade dates of existing local copies in small foreground batches; never
 // replace the historical date or original bytes, nor overwrite newer metadata.
 let photoDatePass=false,photoDateNeedsRender=false;
