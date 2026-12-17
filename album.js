@@ -807,9 +807,9 @@ function similarReviewGroups(){
   const ranked=rows.slice().sort((a,b)=>similarQuality(b)-similarQuality(a)||String(a.id).localeCompare(String(b.id)));
   const old=similarKeepers.get(g.id);
   const keep=old&&ranked.some(x=>x.id===old)?old:ranked[0]?.id;
-  if(!smartBusy||old)similarKeepers.set(g.id,keep);
-  return {...g,ids:[keep,...rows.map(x=>x.id).filter(id=>id!==keep)],byId};
- }).filter(g=>g.ids.length>1);
+  if(old||(!smartBusy&&rows.every(x=>Number.isFinite(smartFeatures[x.id]?.f?.quality))))similarKeepers.set(g.id,keep);
+  return {...g,ids:[keep,...rows.map(x=>x.id).filter(id=>id!==keep)],byId,qualityReady:rows.every(x=>Number.isFinite(smartFeatures[x.id]?.f?.quality))};
+ }).filter(g=>g.ids.length>1&&g.qualityReady);
 }
 function similarReviewMarkup(top){
  const p=ap(),groups=p.enabled&&p.similar?similarReviewGroups():[];
@@ -849,17 +849,17 @@ async function editSimilarReview(id){
    if(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)fading=el?.animate?.([{opacity:1},{opacity:0}],{duration:180,fill:'forwards'});
    const stamp=Date.now();
    if(!await guardedSortWrite(id,{deleted:stamp},{deleted:null})){fading?.cancel();return}
-   similarUndo.push({id,stamp,group:{id:g.id,ids:g.ids.slice()}});
+   similarKeepers.set(g.id,g.ids[0]);similarUndo.push({id,stamp,feature:smartFeatures[id],group:{id:g.id,ids:g.ids.slice()}});
   }else{
    if(!await guardedSortWrite(entry.id,{deleted:null},{deleted:entry.stamp})){
     similarUndo.pop();toast(at('该照片已不在回收站','Photo is no longer in trash'));render();return;
    }
-   similarUndo.pop();
+   similarUndo.pop();if(entry.feature){smartFeatures[entry.id]=entry.feature;try{save('smartPhotoFeaturesV1',smartFeatures)}catch{}}
    const current=Array.isArray(smartMembership.review)?smartMembership.review:[];
    const group=current.find(x=>x.id===entry.group.id||x.ids.includes(entry.group.ids[0]));
    const live=new Set(smartPhotos().map(x=>x.id));
-   const restored={id:group?.id||entry.group.id,ids:[...new Set([...(group?.ids||[]),...entry.group.ids])].filter(x=>live.has(x))};
-   smartMembership={...smartMembership,review:[...current.filter(x=>x!==group&&x.id!==restored.id),restored]};
+   const restored={id:group?.id||entry.group.id,ids:[...new Set([...entry.group.ids,...(group?.ids||[])])].filter(x=>live.has(x))};
+   const next=current.map(x=>x===group?restored:x).filter((x,i,arr)=>arr.findIndex(y=>y.id===x.id)===i);if(!group)next.push(restored);smartMembership={...smartMembership,review:next};
    try{save('smartAlbumMatchesV1',smartMembership)}catch{}
    similarKeepers.set(restored.id,entry.group.ids[0]);
   }
