@@ -1130,6 +1130,17 @@ async function writeMemoryRecord(n){
  return saved;
  }finally{memoryRecordBusy=false}
 }
+async function trashMemoryRecord(n){
+ validateMemoryRecord(n);const ctx=cloudContext();if(!scopedDrive||!cloudFilesReady||cloudBusy||cloudWriting||memoryRecordBusy)throw Error('Cloud library busy or not ready');
+ memoryRecordBusy=true;
+ try{const snap=await scopedDrive.refresh();assertCloudContext(ctx);
+ const matches=snap.files.filter(f=>f.parents?.includes(snap.rootId)&&f.appProperties?.goldyMemoryRecord===n.id&&f.mimeType==='application/json');
+ if(matches.length!==1)throw Error('Memory record not uniquely found');
+ const old=matches[0];if(n._driveId!==old.id||String(old.version??old.modifiedTime??'')!==n._driveVersion)throw Error('Cloud record changed; refresh before deleting');
+ const result=await cloudPatch(ctx,old.id,{trashed:true});assertCloudContext(ctx);if(result.trashed!==true)throw Error('Drive trash not confirmed');
+ cloudFilesReady=false;return n.id;
+ }finally{memoryRecordBusy=false}
+}
 if(memoryEditorBridge){
  window.addEventListener('message',e=>{
  if(e.origin!==location.origin||e.source!==parent||e.data?.type!=='goldy-memory-editor-request')return;
@@ -1141,6 +1152,7 @@ if(memoryEditorBridge){
  if(!cloudFilesReady){if(cloudBusy)throw Error('Cloud library loading');await refreshMemoryLibrary()}
  if(d.action==='connect'||d.action==='read'){reply(true,{records:await readMemoryRecords()});return}
  if(d.action==='save'){const record=await writeMemoryRecord(d.record);reply(true,{record});try{await refreshMemoryLibrary()}catch{}return}
+ if(d.action==='trash'){const id=await trashMemoryRecord(d.record);reply(true,{id});try{await refreshMemoryLibrary()}catch{}return}
  throw Error('Unsupported action');
  }catch(err){reply(false,{error:String(err?.message||err)})}
  });
