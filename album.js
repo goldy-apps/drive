@@ -1,4 +1,4 @@
-import {screenshotEvidence,imageFeature,similar,cluster} from './goldy-smart-sort.js?v=20261217-0930';
+import {screenshotEvidence,imageFeature,similar,cluster} from './goldy-smart-sort.js?v=20261217-1345';
 import {renderMePage} from './goldy-drive-me.js?v=20261217-1255';
 import {makeBackup,readBackup} from './goldy-drive-backup.js?v=20261216-0038';
 import {attachPhotoCrop} from './goldy-photo-crop.js?v=20261215-2333';
@@ -6,7 +6,7 @@ import {sameBytes,findImportMatch,checkpoint,bumpCover,pickCover} from './goldy-
 import {readPhotoDate,photoSortTime} from './goldy-photo-date.js?v=20261215-2301';
 import {createQuickSort} from "./goldy-quick-sort.js?v=20261217-0743";
 import {t,localize,currentLanguage,setLanguage} from "./goldy-drive-language.js?v=20261217-1159";
-const VERSION='20261217-1255', $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal'), picker=$('#picker');
+const VERSION='20261217-1345', $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal'), picker=$('#picker');
 const at=(zh,en)=>currentLanguage()==='en'?en:zh;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const userText=x=>'<span data-drive-user>'+esc(x)+'</span>';
@@ -674,6 +674,7 @@ function autoRuleCounts(){
 }
 function updateAutoSortView(){
  if(!autoSortPage||document.hidden||modal.open||detailId||selecting||document.body.classList.contains('qs-open'))return;
+ if(autoSortDetail==='similar-review'&&(similarEditBusy||Date.now()<similarMotionUntil)){clearTimeout(similarRefreshTimer);similarRefreshTimer=setTimeout(updateAutoSortView,Math.max(80,similarMotionUntil-Date.now()+20));return}
  if(['','smart-group','similar-review','similarity'].includes(autoSortDetail))render();
 }
 function autoSortMarkup(){
@@ -707,7 +708,7 @@ async function autoSortAct(a,v){
  if(a==='auto-sort-back'){if(autoSortDetail==='smart-group'){autoSortDetail=smartParent;smartPicked.clear()}else if(autoSortDetail)autoSortDetail='';else autoSortPage=false;render();return}
  if(a==='auto-sort-rule-open'){
   autoRuleSelected=v;
-  if(v==='similar'){autoSortDetail='similar-review';render();runSmart();return}
+  if(v==='similar'){openSimilarReview();return}
   if(v==='category'){render();app.querySelector('.drive-smart-section')?.scrollIntoView({block:'nearest'});runSmart();return}
   if(v==='duplicate'){autoSortDetail='sorted';render();return}
   if(v==='cleanup'){quickSort.open({trash:true});return}
@@ -726,7 +727,7 @@ async function autoSortAct(a,v){
 async function runAutoSort(){
  if(!autoSortPage)return;
  await runSmart();
- const allowed=()=>autoSortPage&&!document.hidden&&!importBusy&&!modal.open&&!detailId&&!selecting&&!document.body.classList.contains('qs-open')&&ap().enabled&&ap().duplicate;
+ const allowed=()=>autoSortPage&&autoSortDetail!=='similar-review'&&!document.hidden&&!importBusy&&!modal.open&&!detailId&&!selecting&&!document.body.classList.contains('qs-open')&&ap().enabled&&ap().duplicate;
  if(autoSortBusy||smartBusy||!allowed())return;
  autoSortBusy=true;autoLiveChanged=[];autoLiveScanned=[];
  try{
@@ -755,7 +756,7 @@ let smartProgress={done:0,total:0,failed:0},smartBusy=false,smartFeatures=load('
 const smartConfig=()=>{const p=load('smartAlbumRulesV1',{});return {names:p.names||{},custom:Array.isArray(p.custom)?p.custom:[],refs:p.refs||{}}};
 const smartPhotos=()=>items.filter(autoPhoto).sort((a,b)=>String(a.id).localeCompare(String(b.id)));
 const smartDefaults=[['logo','Logo','Logo'],['landscape','风景','Scenery'],['screens','截图','Screenshots'],['family','全家福','Family photos'],['pets','宠物','Pets'],['food','美食','Food'],['buildings','建筑','Buildings']];
-const smartFeatureKey=x=>JSON.stringify([x.blob.size,x.type,x.name,x.importedAt||x.date||0]);
+const smartFeatureKey=x=>JSON.stringify([x.blob.size,x.type,x.name,x.importedAt||x.date||0,'quality-v2']);
 function smartGroups(review=false){
  const cfg=smartConfig(),xs=smartPhotos(),byId=new Set(xs.map(x=>x.id));
  const live=ids=>[...new Set(Array.isArray(ids)?ids:[])].filter(id=>byId.has(id));
@@ -787,6 +788,88 @@ function smartUpdateMembership(xs,p){
 const smartIcon=ai('<path d="M3 7V5a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Zm5 6h8m-4-4v8"/>');
 const smartPen=ai('<path d="m13 6 5 5M4 20l4-1 12-12-5-5L3 14l1 6z"/>');
 const smartCard=(g,level=false)=>{const x=items.find(x=>x.id===g.ids[0]&&autoPhoto(x));return '<div class="drive-smart-card"><button class="drive-smart-cover" data-act="'+(level?'auto-sort-smart-level':'auto-sort-smart-group')+'" data-val="'+esc(g.id)+'" aria-label="'+esc(g.name)+'">'+(x?thumb(x,'Local'):ai('<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="2"/><path d="m3 17 5-5 4 4 5-6 4 5"/>'))+'</button><div class="drive-smart-caption"><span data-drive-user>'+esc(g.name)+'</span>'+(level?'':'<button data-act="auto-sort-smart-edit" data-val="'+esc(g.id)+'" aria-label="'+at('编辑','Edit')+'">'+smartPen+'</button>')+'</div><small>'+(level?g.count:g.ids.length)+'</small></div>'};
+
+/* Similar review: single visible rail, protected quality keeper, manual trash and undo. */
+const similarUndo=[],similarKeepers=new Map();
+let similarEditBusy=false,similarMotionUntil=0,similarRefreshTimer=0;
+function openSimilarReview(){
+ const p=ap();p.similar=true;save('autoSortPrefs',p);autoSortDetail='similar-review';
+ similarKeepers.clear();render();if(p.enabled)runSmart();
+}
+function similarQuality(x){
+ const f=smartFeatures[x.id]?.f;
+ return Number.isFinite(f?.quality)?f.quality:Math.log2(1+(x.blob?.size||0))*.01;
+}
+function similarReviewGroups(){
+ const byId=new Map(smartPhotos().map(x=>[x.id,x]));
+ return smartGroups(true).similarity.filter(g=>g.id.startsWith('sim:')&&g.id!=='sim:screens'&&g.ids.length>1).map(g=>{
+  const rows=g.ids.map(id=>byId.get(id)).filter(Boolean);
+  const ranked=rows.slice().sort((a,b)=>similarQuality(b)-similarQuality(a)||String(a.id).localeCompare(String(b.id)));
+  const old=similarKeepers.get(g.id);
+  const keep=old&&ranked.some(x=>x.id===old)?old:ranked[0]?.id;
+  if(!smartBusy||old)similarKeepers.set(g.id,keep);
+  return {...g,ids:[keep,...rows.map(x=>x.id).filter(id=>id!==keep)],byId};
+ }).filter(g=>g.ids.length>1);
+}
+function similarReviewMarkup(top){
+ const p=ap(),groups=p.enabled&&p.similar?similarReviewGroups():[];
+ const undo=ai('<path d="M9 4 3 10l6 6M3 10h11a7 7 0 0 1 0 14" transform="translate(0,-1) scale(1,.9)"/>');
+ const title='<div class="drive-similar-title"><h2>'+at('相似照片','Similar photos')+'</h2><button type="button" class="drive-similar-undo" data-act="auto-sort-smart-similar-undo" aria-label="'+at('撤销删除','Undo delete')+'" '+(similarUndo.length?'':'disabled')+'>'+undo+'</button></div>';
+ const rows=groups.map((g,i)=>'<div class="drive-similar-group"><div class="drive-similar-info"><b>'+at('第 '+(i+1)+' 组','Group '+(i+1))+'</b><span>'+g.ids.length+at(' 张 · ',' photos · ')+Math.max(0,g.ids.length-4)+at(' 张排队',' queued')+'</span></div><div class="drive-similar-viewport"><div class="drive-similar-track">'+g.ids.slice(0,4).map((id,j)=>{
+  const x=g.byId.get(id);if(!x)return '';
+  return '<div class="drive-similar-slot" data-similar-id="'+esc(id)+'"><div class="drive-similar-photo '+(j===0?'is-keeper':'is-editable')+'">'+thumb(x,'Local')+(j===0?'<span class="drive-similar-keep">'+at('推荐保留','Keep recommended')+'</span>':'<button type="button" class="drive-similar-cross" data-act="auto-sort-smart-similar-delete" data-val="'+esc(id)+'" aria-label="'+at('删除照片','Delete photo')+'">×</button>')+'</div></div>';
+ }).join('')+'</div></div></div>').join('');
+ const content=!p.enabled||!p.similar?'<button type="button" class="drive-similar-enable" data-act="auto-sort-smart-similar-enable">'+at('开启相似照片','Enable similar photos')+'</button>':rows||'<div class="drive-similar-empty">'+(smartBusy?at('正在识别','Scanning'):smartProgress.failed?at('未找到相似照片 · 部分照片无法读取','No similar photos · some photos unreadable'):at('✓ 相似照片整理完成','✓ Similar photos organized'))+'</div>';
+ return '<section class="drive-auto drive-similar-review">'+top+title+'<div class="drive-similar-groups">'+content+'</div><div class="drive-similar-status" aria-live="polite">'+(groups.length?at('点击照片右上角的 × 进行整理','Tap × on a photo to organize'):'')+'</div></section>';
+}
+function similarPositions(){
+ return new Map(Array.from(app.querySelectorAll('.drive-similar-slot')).map(el=>[el.dataset.similarId,el.getBoundingClientRect()]));
+}
+function similarAnimate(old){
+ similarMotionUntil=Date.now()+340;
+ if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+ for(const el of app.querySelectorAll('.drive-similar-slot')){
+  const box=el.getBoundingClientRect(),prev=old.get(el.dataset.similarId);
+  if(el.querySelector('.is-keeper'))continue;
+  const dx=prev?prev.left-box.left:el.closest('.drive-similar-track').getBoundingClientRect().right-box.left+10;
+  if(Math.abs(dx)>1&&el.animate)el.animate([{transform:'translateX('+dx+'px)'},{transform:'translateX(0)'}],{duration:290,easing:'cubic-bezier(.2,.7,.2,1)'});
+ }
+}
+async function editSimilarReview(id){
+ if(similarEditBusy||autoSortDetail!=='similar-review'||!autoSortPage)return;
+ const p=ap();if(id!==null&&(!p.enabled||!p.similar))return;
+ const entry=id===null?similarUndo[similarUndo.length-1]:null;
+ const g=id===null?null:similarReviewGroups().find(g=>g.ids.indexOf(id)>0);
+ if(id===null?!entry:!g)return;
+ similarEditBusy=true;
+ const old=similarPositions();let fading;
+ try{
+  if(id!==null){
+   const el=Array.from(app.querySelectorAll('.drive-similar-slot')).find(e=>e.dataset.similarId===id);
+   if(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)fading=el?.animate?.([{opacity:1},{opacity:0}],{duration:180,fill:'forwards'});
+   const stamp=Date.now();
+   if(!await guardedSortWrite(id,{deleted:stamp},{deleted:null})){fading?.cancel();return}
+   similarUndo.push({id,stamp,group:{id:g.id,ids:g.ids.slice()}});
+  }else{
+   if(!await guardedSortWrite(entry.id,{deleted:null},{deleted:entry.stamp})){
+    similarUndo.pop();toast(at('该照片已不在回收站','Photo is no longer in trash'));render();return;
+   }
+   similarUndo.pop();
+   const current=Array.isArray(smartMembership.review)?smartMembership.review:[];
+   const group=current.find(x=>x.id===entry.group.id||x.ids.includes(entry.group.ids[0]));
+   const live=new Set(smartPhotos().map(x=>x.id));
+   const restored={id:group?.id||entry.group.id,ids:[...new Set([...(group?.ids||[]),...entry.group.ids])].filter(x=>live.has(x))};
+   smartMembership={...smartMembership,review:[...current.filter(x=>x!==group&&x.id!==restored.id),restored]};
+   try{save('smartAlbumMatchesV1',smartMembership)}catch{}
+   similarKeepers.set(restored.id,entry.group.ids[0]);
+  }
+  if(autoSortPage&&autoSortDetail==='similar-review'){
+   render();similarAnimate(old);
+   const status=app.querySelector('.drive-similar-status');if(status)status.textContent=id===null?at('已撤销上一次删除','Last deletion undone'):at('已移至回收站','Moved to trash');
+  }
+ }catch(e){fading?.cancel();throw e}finally{similarEditBusy=false}
+}
+
 function smartMarkup(top){
  const sets=smartGroups(autoSortDetail==='similar-review'||(autoSortDetail==='smart-group'&&smartParent==='similar-review')),all=Object.values(sets).flat(),p=ap();
  if(autoSortDetail==='smart-group'){
@@ -794,10 +877,7 @@ function smartMarkup(top){
   const xs=smartPhotos().filter(x=>g.ids.includes(x.id));smartPicked=new Set([...smartPicked].filter(id=>xs.some(x=>x.id===id)));
   return '<section class="drive-auto">'+top+'<h2 data-drive-user>'+esc(g.name)+'</h2><div class="drive-smart-actions">'+btn(at('全选','Select all'),'auto-sort-smart-all')+btn(at('移至回收站','Move to trash'),'auto-sort-smart-trash','','danger')+'<span>'+smartPicked.size+' / '+xs.length+'</span></div><div class="drive-smart-grid">'+xs.map(x=>'<button class="drive-smart-tile'+(smartPicked.has(x.id)?' picked':'')+'" data-act="auto-sort-smart-pick" data-val="'+esc(x.id)+'" aria-pressed="'+smartPicked.has(x.id)+'">'+thumb(x,'Local')+'<span>'+ (smartPicked.has(x.id)?'✓':'○')+'</span></button>').join('')+'</div>'+(xs.length?'':empty(at('暂无数据','No data')))+(g.id.endsWith(':screens')?'<p class="muted">'+at('仅识别带截图文件名或已有截图标记的照片。','Matches screenshot filenames or existing screenshot flags only.')+'</p>':'')+'</section>';
  }
- if(autoSortDetail==='similar-review'){
-  const groups=sets.similarity.filter(g=>g.id.startsWith('sim:')&&g.id!=='sim:screens'&&g.ids.length>1);
-  return '<section class="drive-auto">'+top+'<h2>'+at('相似照片','Similar photos')+'</h2><p class="muted">'+at('相似照片只供人工筛选，不会自动删除。','Review only; similar photos are never deleted automatically.')+'</p><div class="drive-smart-review">'+groups.map(smartCard).join('')+'</div>'+(groups.length?'':empty(at(smartBusy?'正在识别':p.similar?'暂无相似照片':'请先开启相似照片',smartBusy?'Scanning':p.similar?'No similar photos':'Enable similar photos first')))+'</section>';
- }
+ if(autoSortDetail==='similar-review')return similarReviewMarkup(top);
  const key=autoSortDetail;
  const label=key==='face'?at('人脸分类','People'):at('相似度分类','Similarity');
  const note=key==='face'?'<small class="muted">'+at('人脸识别模型未接入，可手动创建人物相册。','Face recognition is unavailable. You can create people albums manually.')+'</small>':'';
@@ -814,9 +894,13 @@ function smartOverview(){
  return '<section class="drive-smart-section"><div class="drive-smart-title"><h2>'+at('智能分类','Smart albums')+'</h2></div>'+smartRow(sets.category,'category',levels)+(status?'<small class="muted" aria-live="polite">'+status+(smartProgress.failed?' · '+at('未能读取 ','Unreadable ')+smartProgress.failed:'')+'</small>':'')+(note?'<small class="muted">'+note+'</small>':'')+'</section>';
 }
 async function smartAct(a,v){
+ if(a==='auto-sort-smart-similar-delete')return editSimilarReview(v);
+ if(a==='auto-sort-smart-similar-undo')return editSimilarReview(null);
+ if(a==='auto-sort-smart-similar-enable'){const p=ap();p.enabled=true;p.similar=true;save('autoSortPrefs',p);render();runSmart();return}
+
  const cfg=smartConfig(),sets=smartGroups(autoSortDetail==='similar-review'||(autoSortDetail==='smart-group'&&smartParent==='similar-review')),g=Object.values(sets).flat().find(x=>x.id===v);
  if(a==='auto-sort-smart-level'&&['face','similarity'].includes(v)){autoSortDetail=v;render();return}
- if(a==='auto-sort-smart-review'){autoSortDetail='similar-review';render();runSmart();return}
+ if(a==='auto-sort-smart-review'){openSimilarReview();return}
  if(a==='auto-sort-smart-group'&&g){smartParent=autoSortDetail;autoSortDetail='smart-group';smartGroup=g.id;smartPicked.clear();render();return}
  if(a==='auto-sort-smart-pick'){if(smartPhotos().some(x=>x.id===v)){smartPicked.has(v)?smartPicked.delete(v):smartPicked.add(v);render()}return}
  if(a==='auto-sort-smart-all'){const group=Object.values(sets).flat().find(x=>x.id===smartGroup);if(!group)return;smartPicked=smartPicked.size===group.ids.length?new Set():new Set(group.ids);render();return}
