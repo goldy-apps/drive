@@ -1035,9 +1035,19 @@ function driveOwner(){try{const u=window.GoldyAccount?.state?.();return u?.uid?'
 function driveHint(owner=driveOwner()){if(!owner)return '';try{return String(load('driveHintV1:'+owner,'')||'')}catch{return ''}}
 function saveDriveHint(owner,email){if(owner)try{save('driveHintV1:'+owner,email)}catch{}}
 function restoreDriveOnGesture(){if(connected()||driveAuthorizing)return;if(oauthReady&&driveHint())authorizeDrive(true);else connectDialog()}
+// Reacquire a short-lived token using the UID-bound account hint. Never persist bearer tokens.
+let memoryRestoreOwner=null;
+async function restoreMemoryDrive(owner){
+ if(!owner||owner!==driveOwner())throw Error('Account mismatch');
+ if(connected()||driveAuthorizing||memoryRestoreOwner===owner)return;
+ if(!driveHint(owner)){connectDialog();return}
+ memoryRestoreOwner=owner;
+ try{await loadGIS();if(owner!==driveOwner())return;if(!connected()&&!driveAuthorizing)authorizeDrive(true)}catch(e){if(owner===driveOwner())connectDialog()}finally{if(memoryRestoreOwner===owner)memoryRestoreOwner=null}
+}
 window.addEventListener('goldy:account-settled',()=>{if(token&&driveBoundOwner!==driveOwner()){clearBinding();driveBoundOwner=null;render()}});
 const driveLogo='<svg class="drive-provider-logo" viewBox="0 0 48 48" aria-hidden="true"><path d="M16 5h15l16 28H32Z" fill="#FFCA28"/><path d="M16 5 1 32l8 13 16-28Z" fill="#1FA463"/><path d="M9 45h30l8-13H17Z" fill="#4285F4"/></svg>';
 function connectDialog(){
+ if(memoryEditorBridge&&!connected())memoryReply('goldy-memory-editor-needs-auth');
  if(connected())return show(title('网盘绑定')+'<p>Google Drive · '+esc(cloudAccount)+'</p>'+btn('解除绑定','disconnect'));
  show('<section class="drive-bind-panel">'+title('请绑定云盘')+'<button type="button" class="drive-bind-provider" data-act="authorize" '+(!oauthReady?'disabled':'')+'>'+driveLogo+'<span>Google Drive</span><svg viewBox="0 0 24 24" class="drive-bind-chevron" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button><p class="drive-bind-status" role="status">'+(oauthReady?'':'正在加载授权组件')+'</p>'+(driveHint()?btn('解除绑定','disconnect'):'')+'</section>');
  if(!oauthReady)loadGIS().then(()=>{const b=modal.querySelector('.drive-bind-provider');if(b){b.disabled=false;modal.querySelector('.drive-bind-status').textContent=''}}).catch(()=>{const b=modal.querySelector('.drive-bind-provider');if(b){modal.querySelector('.drive-bind-status').textContent=t('授权组件加载失败，请重新打开绑定窗口')}})
@@ -1147,8 +1157,8 @@ if(memoryEditorBridge){
  const d=e.data;const reply=(ok,data={})=>memoryReply('goldy-memory-editor-response',{requestId:d.requestId,ok,...data});
  run(async()=>{
  try{
- if(!connected()){memoryReply('goldy-memory-editor-needs-auth');connectDialog();reply(false,{code:'auth'});return}
- if(d.owner!==memoryRecordOwner())throw Error('Account mismatch');
+ if(!d.owner||d.owner!==memoryRecordOwner())throw Error('Account mismatch');
+ if(!connected()){await restoreMemoryDrive(d.owner);reply(false,{code:'auth'});return}
  if(!cloudFilesReady){if(cloudBusy)throw Error('Cloud library loading');await refreshMemoryLibrary()}
  if(d.action==='connect'||d.action==='read'){reply(true,{records:await readMemoryRecords()});return}
  if(d.action==='save'){const record=await writeMemoryRecord(d.record);reply(true,{record});try{await refreshMemoryLibrary()}catch{}return}
@@ -1310,7 +1320,7 @@ app.addEventListener('contextmenu',e=>{if(e.target.closest('.photo,.drive-detail
 app.addEventListener('click',e=>{if(Date.now()<suppressPhotoClickUntil&&e.target.closest('.photo,.albumCard,.drive-detail-large,.drive-detail-heart,.drive-shortcut')){e.preventDefault();e.stopImmediatePropagation()}},true);
 
 window.addEventListener('goldy:drive-language',e=>{if(setLanguage(e.detail)){render();localize(modal);localize(document.getElementById('goldy-quick-sort'));localize(document.querySelector('.goldy-drive-search-row'));localize(document.getElementById('nav'))}});localize(document.querySelector('.goldy-drive-search-row'));
-document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){e.preventDefault();act(b.dataset.act,b.dataset.val||'').catch(fail)}});$('#searchButton').onclick=()=>{let q=prompt(t('输入文件名搜索（留空清除）'),query);if(q!==null){query=q.trim();render()}};if(!memoryLibrary&&'serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});void loadGIS().catch(()=>{});await refresh();if(memoryLibrary){requestLocalMemory();if(memoryEditorBridge){parent.postMessage({type:'goldy-memory-editor-ready'},location.origin)}else if(fileSource==='Cloud'&&!connected())connectDialog();setInterval(()=>{if(!memoryEditorBridge&&fileSource==='Cloud'&&connected()&&!document.hidden&&!modal.open&&!selecting&&!cloudWriting&&!cloudBusy)run(refreshMemoryLibrary)},30000)}else setTimeout(()=>{if(!document.hidden)quickSort.checkExpiry().catch(fail)},5000);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){e.preventDefault();act(b.dataset.act,b.dataset.val||'').catch(fail)}});$('#searchButton').onclick=()=>{let q=prompt(t('输入文件名搜索（留空清除）'),query);if(q!==null){query=q.trim();render()}};if(!memoryLibrary&&'serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});void loadGIS().catch(()=>{});await refresh();if(memoryLibrary){requestLocalMemory();if(memoryEditorBridge){parent.postMessage({type:'goldy-memory-editor-ready'},location.origin)}else if(fileSource==='Cloud'&&!connected()){if(driveOwner()&&driveHint())void restoreMemoryDrive(driveOwner());else connectDialog()}setInterval(()=>{if(!memoryEditorBridge&&fileSource==='Cloud'&&connected()&&!document.hidden&&!modal.open&&!selecting&&!cloudWriting&&!cloudBusy)run(refreshMemoryLibrary)},30000)}else setTimeout(()=>{if(!document.hidden)quickSort.checkExpiry().catch(fail)},5000);
 // Upgrade dates of existing local copies in small foreground batches; never
 // replace the historical date or original bytes, nor overwrite newer metadata.
 let photoDatePass=false,photoDateNeedsRender=false;
