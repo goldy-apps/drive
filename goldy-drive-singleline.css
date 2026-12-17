@@ -432,3 +432,29 @@ body[data-drive-tab="Cloud"] #app .file-tile-preview :is(img,video){max-width:10
 body[data-drive-tab="Cloud"] #app .file-tile-icon{width:36%;height:auto;max-height:65%;color:var(--gh-ink)}
 body[data-drive-tab="Cloud"] #app .file-tile-name{display:block;flex:none;padding:3px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;text-align:center;background:#fffd}
 body[data-drive-tab="Cloud"] #app .file-tile>.drive-detail-heart:not(.is-favorite){color:var(--gh-ink);background:#fff9;border-radius:50%}
+
+/* Confirmed similar-photo review layout — scoped to this page. */
+#app .drive-similar-review{gap:8px;min-width:0}
+#app .drive-similar-title{display:flex;justify-content:space-between;align-items:center;padding:7px 2px 4px}
+#app .drive-similar-title h2{font-size:19px;font-weight:700}
+#app .drive-similar-title .drive-similar-undo{display:grid;place-items:center;border:0;box-shadow:none;background:transparent;color:inherit;min-height:0;padding:5px;width:35px;height:35px}
+#app .drive-similar-undo:disabled{opacity:.3}
+#app .drive-similar-undo svg{width:25px;height:25px}
+#app .drive-similar-groups{min-width:0}
+#app .drive-similar-group{padding:16px 0 13px;border-bottom:1px solid #e1e8f1;min-width:0}
+#app .drive-similar-info{display:flex;justify-content:space-between;align-items:center;color:#7b8796;font-size:12px;padding-bottom:5px}
+#app .drive-similar-viewport{overflow:hidden;padding:10px 0 7px}
+#app .drive-similar-track{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:0 4px;min-width:0}
+#app .drive-similar-slot{position:relative;min-width:0;aspect-ratio:100/112;will-change:transform}
+#app .drive-similar-photo{position:absolute;inset:3px 3px 3px 0;border-radius:8px;background:#e1e8f1}
+#app .drive-similar-photo img{display:block;width:100%;height:100%;object-fit:cover;border-radius:8px}
+#app .drive-similar-photo.is-keeper{outline:2px solid #8eadd6;outline-offset:2px}
+#app .drive-similar-photo.is-editable{animation:goldySimilarWiggle .27s ease-in-out infinite alternate;transform-origin:50% 53%}
+#app .drive-similar-slot:nth-child(even) .is-editable{animation-delay:-.14s}
+@keyframes goldySimilarWiggle{from{transform:rotate(-1.7deg)}to{transform:rotate(1.7deg)}}
+#app .drive-similar-photo .drive-similar-cross{display:grid;place-items:center;position:absolute;right:-4px;top:-6px;width:22px;min-width:22px;height:22px;min-height:22px;background:#e36268;color:white;border:2px solid white;box-shadow:0 1px 3px #0002;border-radius:50%;font-size:17px;line-height:17px;padding:0;margin:0;z-index:2}
+#app .drive-similar-keep{position:absolute;bottom:0;left:0;right:0;background:#31568be8;color:white;font-size:10px;text-align:center;padding:4px;border-radius:0 0 8px 8px;line-height:1.2}
+#app .drive-similar-status{padding:6px 0 12px;font-size:11px;text-align:center;color:#8493a5;min-height:30px}
+#app .drive-similar-empty{padding:35px 15px;text-align:center;color:#8493a5}
+#app .drive-similar-enable{width:100%;padding:18px;border:1px dashed #a6c0e1;border-radius:12px;background:transparent;color:inherit;box-shadow:none}
+@media(prefers-reduced-motion:reduce){#app .drive-similar-photo.is-editable{animation:none}}
