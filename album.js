@@ -6,7 +6,7 @@ import {sameBytes,findImportMatch,checkpoint,bumpCover,pickCover} from './goldy-
 import {readPhotoDate,photoSortTime} from './goldy-photo-date.js?v=20261215-2301';
 import {createQuickSort} from "./goldy-quick-sort.js?v=20261217-0743";
 import {t,localize,currentLanguage,setLanguage} from "./goldy-drive-language.js?v=20261217-1159";
-const VERSION='20261217-1345', $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal'), picker=$('#picker');
+const VERSION='20261217-1429', $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal'), picker=$('#picker');
 const at=(zh,en)=>currentLanguage()==='en'?en:zh;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const userText=x=>'<span data-drive-user>'+esc(x)+'</span>';
@@ -395,7 +395,7 @@ for(const ev of ['pointerup','pointercancel','pointermove'])document.addEventLis
 document.addEventListener('contextmenu',e=>{const color=e.target.closest?.('[data-act="backup-preview-color"]');if(color){e.preventDefault();bpColorDialog(color.dataset.val);return}if(e.target.closest?.('[data-act="backup-preview-file"]'))e.preventDefault()});
 modal.addEventListener('close',()=>{if(!modal.open)bpPending=null});
 
-function backupPage(){const tabs=photoSources(true);if(backupSource==='Cloud')return tabs+'<div class="card"><h2>个人云盘备份</h2><p>通过系统分享保存备份到个人云盘，或从文件选择器选取云盘备份。当前直接网盘连接仅支持读取。</p>'+btn('绑定网盘','connect')+'</div>';
+function backupPage(){const tabs=photoSources(true);if(backupSource==='Cloud')return tabs+'<div class="card"><h2>个人云盘备份</h2><p>通过系统分享保存备份到个人云盘，或从文件选择器选取云盘备份。分类自动备份暂未接通；手动文件上传请使用云端文件页。</p>'+btn('绑定网盘','connect')+'</div>';
  if(!backupSection)return tabs+'<div class="drive-backup-grid">'+backupDefs.map(([id,label,shape])=>folderCard(label,'backup-open',id,shape)).join('')+backupFolders.filter(x=>!x.parent).map(x=>folderCard(x.name,'backup-folder',x.id,folderPlain,true)).join('')+folderCard('新建文件夹','backup-new','',folderPlus)+'</div>';
  const name=backupSection==='custom'?backupFolders.find(f=>f.id===backupAlbum)?.name:backupSection==='legacy'?backupAlbum:backupDefs.find(x=>x[0]===backupSection)?.[1];
  const top=tabs+'<div class="row between drive-backup-heading">'+btn('‹ 返回','backup-back')+'<h2>'+((backupSection==='custom'||backupSection==='legacy')?userText(name||''):esc(name||''))+'</h2><span></span></div>';
@@ -410,7 +410,7 @@ function backupPage(){const tabs=photoSources(true);if(backupSource==='Cloud')re
 function shareFiles(files,onUnsupported){if(!files.length)return toast('请先选择照片');if(typeof navigator.share!=='function'||!navigator.canShare?.({files})){if(onUnsupported)onUnsupported();else toast('此设备不支持文件分享，请使用下载');return}try{navigator.share({files}).catch(e=>{if(e.name!=='AbortError')fail(e)})}catch(e){fail(e)}}
 function shareRecords(records){const files=records.filter(x=>x.blob instanceof Blob).map(x=>new File([x.blob],x.name,{type:x.type||x.blob.type,lastModified:x.date||Date.now()}));if(!files.length)return toast('请先选择照片');shareFiles(files,()=>{if(files.length===1)download(files[0],files[0].name);else show(title('分享')+'<p>此设备不支持批量分享，请逐个下载或使用备份。</p>'+btn('备份所选','backup-selected',JSON.stringify(records.map(x=>x.id)))+records.map(x=>btn(userText(x.name),'backup-download-one',x.id)).join(' '))})}
 function clearTemporaryBackup(){const had=!!backupPrepared;backupPrepared=null;close();toast(had?backupPreviewLabel('已清除当前临时备份包','Temporary backup released'):backupPreviewLabel('当前页面没有临时备份包','No temporary backup on this page'))}
-function requestBackup(destination){if(destination==='Cloud'){show(title(backupPreviewLabel('云端备份','Cloud backup'))+'<p>'+backupPreviewLabel(connected()?'当前网盘仅有读取权限，直接云备份尚未开放。未生成任何备份包。':'请先绑定网盘并取得上传权限。未生成任何备份包。','Cloud backup requires an authorized writable drive. No backup was generated.')+'</p>'+btn(backupPreviewLabel('备份设置（预览）','Backup settings (preview)'),'backup-preview-open'));return}if(backupSource==='Cloud'||!backupSection){show(title(backupPreviewLabel('选择备份范围','Choose backup scope'))+'<p>'+backupPreviewLabel('请先进入需要备份的文件夹或相册。默认不备份全部。','Open the folder or album to back up. All files are not selected by default.')+'</p>'+btn(backupPreviewLabel('选择分类','Choose category'),'backup-select-scope')+btn(backupPreviewLabel('备份全部（手动确认）','Back up all (confirm)'),'backup-confirm-all'));return}return prepareBackup('Local')}
+function requestBackup(destination){if(destination==='Cloud'){show(title(backupPreviewLabel('云端备份','Cloud backup'))+'<p>'+backupPreviewLabel(connected()?'分类云备份尚未开放。未生成任何备份包。':'请先绑定网盘并取得上传权限。未生成任何备份包。','Automatic cloud backup is not enabled. No backup was generated.')+'</p>'+btn(backupPreviewLabel('备份设置（预览）','Backup settings (preview)'),'backup-preview-open'));return}if(backupSource==='Cloud'||!backupSection){show(title(backupPreviewLabel('选择备份范围','Choose backup scope'))+'<p>'+backupPreviewLabel('请先进入需要备份的文件夹或相册。默认不备份全部。','Open the folder or album to back up. All files are not selected by default.')+'</p>'+btn(backupPreviewLabel('选择分类','Choose category'),'backup-select-scope')+btn(backupPreviewLabel('备份全部（手动确认）','Back up all (confirm)'),'backup-confirm-all'));return}return prepareBackup('Local')}
 function backupProgress(label,n){show('<h2>'+label+'</h2><p data-drive-user>'+esc(n)+'</p>')}
 async function prepareBackup(destination,override=null){if(backupBusy)return;backupBusy=true;backupPrepared=null;try{const rows=override||(backupSource==='Cloud'?items.slice():backupRecords());if(!rows.length&&!albums.length&&!backupFolders.length)throw Error('暂无数据');backupProgress('正在生成备份','0');const blob=await makeBackup(rows,{albums,folders:backupFolders,legacyFolders:load('folders',[])},(i,n)=>backupProgress('正在生成备份',i+' / '+n));const name='Goldy-Drive-'+new Date().toISOString().replace(/[:.]/g,'-')+'.zip';backupPrepared=new File([blob],name,{type:'application/zip'});show(title('备份文件已生成')+'<p data-drive-user>'+esc(name)+' · '+fmt(blob.size)+'</p><p>'+(destination==='Cloud'?'请选择系统分享菜单中的个人云盘。是否真正保存成功，以目标云盘为准。':'可下载或通过系统分享保存到本地文件。')+'</p>'+btn('保存 / 分享文件','backup-send')+btn('下载备份','backup-download')+btn(backupPreviewLabel('删除临时备份包','Delete temporary backup'),'backup-clear-temp','','danger')+'<p class="muted">'+backupPreviewLabel('仅临时保存在当前页面；关闭或删除即可释放引用，原始文件不受影响。已下载或分享出去的副本需在目标位置删除。','Temporary page memory only. Close or delete to release it; originals are unaffected. Delete exported copies at their destination.')+'</p>')}catch(e){close();throw e}finally{backupBusy=false}}
 function pickRestore(){const input=document.createElement('input');input.type='file';input.accept='.zip,application/zip';input.onchange=()=>{const file=input.files[0];if(file)run(async()=>{backupBusy=true;restorePrepared=null;try{backupProgress('正在核对备份','0');restorePrepared=await readBackup(file,n=>backupProgress('正在核对备份',String(n)));show(title('恢复备份')+'<p>仅添加不存在的文件，保留已有文件及原记录，不覆盖。</p><p data-drive-user>'+restorePrepared.records.length+' 项</p>'+btn('确认恢复','backup-apply','','primary'))}catch(e){close();throw e}finally{backupBusy=false}})};input.click()}
@@ -484,7 +484,7 @@ function confirmTrashImports(pending){
  return new Promise(resolve=>{trashDecision=resolve;show(title('回收站照片导入确认')+'<p>以下照片目前已在回收站，请问是否继续导入？</p><div class="drive-import-trash-list">'+list+'</div><div class="drive-import-actions">'+btn('否，不导入','import-trash-no')+btn('是，继续导入','import-trash-yes','','primary')+'</div>')});
 }
 let pickAlbumTarget=null;
-function openImportPicker(k,folder='',albumTarget=null){backupImportFolder=folder;pickContext=k;pickAlbumTarget=albumTarget;picker.accept=k==='media'||k==='photos'?'image/*,video/*':k==='videos'?'video/*':k==='audio'?'audio/*':k==='contacts'?'.vcf,.vcard,text/vcard':k==='notes'?'.txt,.md,text/plain':'';close();picker.click()}
+function openImportPicker(k,folder='',albumTarget=null){cloudPick=null;backupImportFolder=folder;pickContext=k;pickAlbumTarget=albumTarget;picker.accept=k==='media'||k==='photos'?'image/*,video/*':k==='videos'?'video/*':k==='audio'?'audio/*':k==='contacts'?'.vcf,.vcard,text/vcard':k==='notes'?'.txt,.md,text/plain':'';close();picker.click()}
 function chooseImport(k){if(!importBusy)openImportPicker(k)}
 function pasteTarget(){return customAlbum()?group:''}
 async function pastePhotos(){
@@ -558,7 +558,7 @@ async function importFiles(files,forced,folder='',albumTarget=null){
  }catch(e){render();close();fail(e)}finally{importBusy=false;trashDecision=null;setTimeout(runAutoSort,500)}
 }
 
-picker.addEventListener('change',()=>{const f=[...picker.files],folder=backupImportFolder,target=pickAlbumTarget,context=pickContext;backupImportFolder='';pickAlbumTarget=null;picker.value='';run(()=>importFiles(f,context,folder,target))});
+picker.addEventListener('change',()=>{const f=[...picker.files],folder=backupImportFolder,target=pickAlbumTarget,context=pickContext,pick=cloudPick;cloudPick=null;backupImportFolder='';pickAlbumTarget=null;picker.value='';run(()=>pick?uploadCloudFiles(f,pick):importFiles(f,context,folder,target))});
 let photoGuidePending=false,photoGuideStep=0,photoGuideTarget=null,photoGuideFocus=null;
 const photoGuideLessons=[
  ['.drive-shortcut-new','新建相册','New album','点击新建相册，创建一个存放照片的相册。','Create an album to organize your photos.'],
@@ -943,7 +943,7 @@ async function runSmart(){
 }
 function startSort(){if(source==='Cloud')return previewNotice('云端暂未开放');quickSort.open()}
 // Read-only access: no upload or automatic deletion.
-const DRIVE_SCOPE='https://www.googleapis.com/auth/drive.readonly';
+const DRIVE_SCOPE='https://www.googleapis.com/auth/drive';
 let gisPromise=null,bindingEpoch=0,localRefs=[],localRefPage=0,localRefFolder=null;
 
 function fileFolderRows(){
@@ -971,7 +971,7 @@ function cloudPage(){
  (selecting?'<div class="drive-detail-header"><span class="drive-detail-title">'+at('已选','Selected')+' '+selected.size+'</span>'+btn(all?at('取消全选','Deselect all'):at('全选','Select all'),'file-all')+'</div>':'')+
  '<div class="album-photo-content">'+fileContent(rows)+'</div>'+detailDock(null,true);
 }
-function fileReadOnly(){if(!connected())connectDialog();else toast(at('当前网盘为只读连接','Drive is read-only'))}
+function fileReadOnly(){if(!connected())connectDialog();else toast(at('此云端操作尚未开放','This cloud operation is not enabled'))}
 function fileReset(){selected.clear();selecting=false}
 function fileTrashList(){show(title('回收站')+(items.filter(x=>x.deleted).map(x=>'<div class="listitem"><span class="grow">'+userText(x.name)+'</span>'+btn('恢复','file-restore',x.id)+btn('彻底删除','file-purge',x.id,'danger')+'</div>').join('')||empty('暂无文件')))}
 function fileTarget(){return fileFolder.startsWith('custom:')?fileFolder:fileFolder.startsWith('legacy:')?fileFolder:''}
@@ -993,20 +993,24 @@ async function fileAct(a,v){
  case 'file-view':if(!['按时间','按文件','收藏','重要'].includes(v))return;if(v==='按时间'&&fileView===v)fileAscending=!fileAscending;fileView=v;fileReset();render();return;
  case 'file-folder':if(v&&!fileFolderRows().some(f=>f.id===v))return;fileFolder=v;query='';fileReset();render();return;
  case 'file-search':{const q=prompt(t('输入文件名搜索（留空清除）'),query);if(q!==null){query=q.trim();fileReset();render()}return}
- case 'file-import':if(fileSource==='Cloud'){if(connected())await refreshCloud();else connectDialog();return}if(!importBusy)openImportPicker('file-page',fileTarget(),'');return;
+ case 'file-import':if(fileSource==='Cloud'){return pickCloudFiles()}if(!importBusy)openImportPicker('file-page',fileTarget(),'');return;
  case 'file-paste':return filePaste();
- case 'file-new':if(fileSource==='Cloud')return fileReadOnly();show(title(at('新建文件','New file'))+'<input id="backupFolderName" maxlength="80" placeholder="'+at('名称','Name')+'">'+btn('确认','file-new-save','','primary'));return;
- case 'file-new-save':{const n=$('#backupFolderName')?.value.trim();if(!n||backupFolders.some(f=>!f.parent&&f.name===n))throw Error('请输入未使用的文件夹名称');const id=crypto.randomUUID(),next=[...backupFolders,{id,name:n,parent:''}];save('backupFoldersV1',next);backupFolders=next;fileFolder='custom:'+id;close();fileReset();render();return}
+ case 'file-new':if(fileSource==='Cloud'){if(!connected())return connectDialog();cloudEdit={ctx:cloudContext(),parent:remoteParent(),mode:'folder'};}else cloudEdit=null;show(title(at('新建文件','New file'))+'<input id="backupFolderName" maxlength="80" placeholder="'+at('名称','Name')+'">'+btn('确认','file-new-save','','primary'));return;
+ case 'file-new-save':{const n=$('#backupFolderName')?.value.trim();if(fileSource==='Cloud'){if(!n)throw Error(at('请输入文件夹名称','Enter a folder name'));const edit=cloudEdit;if(!edit||edit.mode!=='folder')throw Error(at('请重新打开新建窗口','Reopen the new folder dialog'));const created=await cloudMutation(edit.ctx,()=>cloudCreateFolder(edit.ctx,n,edit.parent),at('已新建云端文件夹','Drive folder created'));if(created.id&&cloudFolders.some(f=>f.id===created.id)&&tab==='Cloud'&&fileSource==='Cloud'){fileFolder='remote:'+created.id;render()}cloudEdit=null;return}if(!n||backupFolders.some(f=>!f.parent&&f.name===n))throw Error('请输入未使用的文件夹名称');const id=crypto.randomUUID(),next=[...backupFolders,{id,name:n,parent:''}];save('backupFoldersV1',next);backupFolders=next;fileFolder='custom:'+id;close();fileReset();render();return}
  case 'file-sort':if(fileSource==='Cloud')return fileReadOnly();quickSort.open();return;
  case 'file-auto-sort':if(fileSource==='Cloud')return fileReadOnly();autoSortPage=true;autoSortDetail='';autoRuleSelected='';render();runAutoSort();return;
  case 'file-all':{const rows=fileRows();if(rows.length&&rows.every(x=>selected.has(x.id)))fileReset();else{selected=new Set(rows.map(x=>x.id));selecting=selected.size>0}render();return}
  case 'file-pick':if(!fileRows().some(x=>x.id===v))return;selected.has(v)?selected.delete(v):selected.add(v);selecting=selected.size>0;render();return;
- case 'file-open':{if(Date.now()<fileHoldUntil)return;if(selecting)return fileAct('file-pick',v);const x=current(v);if(!x)return;if(fileSource==='Local')return showItem(x,'Local');if(!connected())return connectDialog();if(media(x))return cloudPreview(v,true);show(title(x.name,true)+'<a target="_blank" rel="noopener noreferrer" href="https://drive.google.com/open?id='+encodeURIComponent(v)+'">'+t('在 Google Drive 打开')+'</a>'+btn(x.important?at('取消重要','Unmark important'):at('标记重要','Mark important'),'file-remote-important',v));return}
+ case 'file-open':{if(Date.now()<fileHoldUntil)return;if(selecting)return fileAct('file-pick',v);const x=current(v);if(!x)return;if(fileSource==='Local')return showItem(x,'Local');if(!connected())return connectDialog();if(media(x))return cloudPreview(v,true);show(title(x.name,true)+'<a target="_blank" rel="noopener noreferrer" href="https://drive.google.com/open?id='+encodeURIComponent(v)+'">'+t('在 Google Drive 打开')+'</a>'+btn(x.important?at('取消重要','Unmark important'):at('标记重要','Mark important'),'file-remote-important',v)+remoteFileMenu(x));return}
+ case 'file-cloud-rename':if(fileSource==='Cloud')return cloudEditDialog('rename',v);return;
+ case 'file-cloud-move':if(fileSource==='Cloud')return cloudEditDialog('move',v);return;
+ case 'file-cloud-edit-save':if(fileSource==='Cloud')return cloudEditSave();return;
+ case 'file-cloud-star':{if(fileSource!=='Cloud')return;const x=cloudFiles.find(x=>x.id===v);if(x){const ctx=cloudContext();await cloudMutation(ctx,()=>cloudPatch(ctx,x.id,{starred:!x.starred}),at('已更新云端收藏','Drive star updated'))}return}
  case 'file-remote-important':{if(fileSource!=='Cloud'||!connected())return;const x=cloudFiles.find(x=>x.id===v);if(!x)return;const k='fileImportantV1:'+cloudAccount,ids=new Set(load(k,[]));ids.has(v)?ids.delete(v):ids.add(v);save(k,[...ids]);x.important=ids.has(v);close();render();return}
  case 'file-favorite':{if(fileSource==='Cloud')return fileReadOnly();let before,after;await tx('readwrite',store=>{const r=store.get(v);r.onsuccess=()=>{const x=r.result;if(!x||x.deleted)return;before=x;after={...x,favorite:!x.favorite};store.put(after)}});await readChangedRecords([v]);if(after)trackAlbumChange(before,after);render();return}
  case 'file-share':{const xs=fileRows().filter(x=>selected.has(x.id));if(!xs.length)return toast(at('请先选择文件','Choose files first'));if(fileSource==='Local')return shareRecords(xs);if(!connected())return connectDialog();return show(title('分享')+xs.map(x=>'<p><a target="_blank" rel="noopener noreferrer" href="https://drive.google.com/open?id='+encodeURIComponent(x.id)+'">'+userText(x.name)+'</a></p>').join(''))}
  case 'file-remove':{if(fileSource!=='Local'||!fileFolder)return;const ids=fileRows().filter(x=>selected.has(x.id)).map(x=>x.id);if(!ids.length)return toast(at('请先选择文件','Choose files first'));const target=fileFolder;await tx('readwrite',store=>{for(const id of ids){const r=store.get(id);r.onsuccess=()=>{const x=r.result;if(!x||x.deleted||!fileInFolder(x,target))return;store.put(target.startsWith('custom:')?{...x,backupFolder:''}:{...x,groups:(x.groups||[]).filter(n=>n!==target.slice(7))})}}});await readChangedRecords(ids);fileReset();render();return}
- case 'file-trash':{if(fileSource==='Cloud')return fileReadOnly();const ids=fileRows().filter(x=>selected.has(x.id)).map(x=>x.id);if(!ids.length)return fileTrashList();if(confirm(t('将 '+ids.length+' 项移至软件回收站？')))await softDelete(ids);return}
+ case 'file-trash':{if(fileSource==='Cloud'){if(!connected())return connectDialog();const xs=fileRows().filter(x=>selected.has(x.id));if(!xs.length)return toast(at('请先选择文件','Choose files first'));const ctx=cloudContext();if(!confirm(at('将选中的 '+xs.length+' 项真实移入 Google Drive 回收站？','Move '+xs.length+' selected files to Google Drive trash?')))return;let done=0;try{await cloudMutation(ctx,async()=>{for(const x of xs){await cloudPatch(ctx,x.id,{trashed:true});done++}},at('已移入云端回收站','Moved to Drive trash'))}catch(e){cloudFilesReady=false;if(connected()&&ctx.epoch===bindingEpoch&&tab==='Cloud'&&fileSource==='Cloud')try{await refreshCloud()}catch{};throw Error(at('已确认移入回收站 ','Confirmed trashed ')+done+'/'+xs.length+' · '+e.message)}return}const ids=fileRows().filter(x=>selected.has(x.id)).map(x=>x.id);if(!ids.length)return fileTrashList();if(confirm(t('将 '+ids.length+' 项移至软件回收站？')))await softDelete(ids);return}
  case 'file-restore':{const x=items.find(y=>y.id===v&&y.deleted);if(x){await put({...x,deleted:null});await refresh();fileTrashList()}return}
  case 'file-purge':{const x=items.find(y=>y.id===v&&y.deleted);if(x&&confirm(t('彻底删除软件内的这份文件？此操作不可撤销。'))){await erase(v);await refresh();fileTrashList()}return}
  }
@@ -1031,7 +1035,7 @@ function authorizeDrive(){
  const targetTab=tab==='Cloud'?'Cloud':tab==='Album'?'Album':'Me',targetSource=source;
  clearBinding();const epoch=bindingEpoch;const oauth=google.accounts.oauth2;
  const client=oauth.initTokenClient({client_id:DRIVE_CLIENT_ID,scope:DRIVE_SCOPE,include_granted_scopes:false,callback:r=>run(async()=>{
-  if(epoch!==bindingEpoch)return;if(r.error||!r.access_token||!oauth.hasGrantedAllScopes(r,DRIVE_SCOPE))throw Error('未取得网盘读取授权');
+  if(epoch!==bindingEpoch)return;if(r.error||!r.access_token||!oauth.hasGrantedAllScopes(r,DRIVE_SCOPE))throw Error('未取得网盘完整读写授权');
   token=r.access_token;tokenUntil=Date.now()+Math.max(0,Number(r.expires_in)-60)*1000;
   try{const info=await driveJSON('about?fields=user(emailAddress,displayName)');if(epoch!==bindingEpoch)return;cloudAccount=info.user?.emailAddress||info.user?.displayName||'';if(!cloudAccount)throw Error('无法确认网盘账号');close();if(tab===targetTab&&source===targetSource){if(tab==='Me'){tab='Album';source='Cloud';save('tab',tab);save('source',source)}render()}await refreshCloud()}catch(e){if(epoch===bindingEpoch){clearBinding();render()}throw e}
  }),error_callback:()=>{if(epoch===bindingEpoch)toast('未完成 Google 授权')}});
@@ -1040,7 +1044,58 @@ function authorizeDrive(){
 async function driveFetch(path){const t=token,epoch=bindingEpoch;if(!t||Date.now()>=tokenUntil)throw Error('网盘授权已失效，请重新绑定');const r=await fetch('https://www.googleapis.com/drive/v3/'+path,{headers:{Authorization:'Bearer '+t},cache:'no-store',credentials:'omit',redirect:'error'});if(epoch!==bindingEpoch||t!==token)throw Error('网盘连接已变更');if(r.status===401){clearBinding();render();throw Error('网盘授权已失效，请重新绑定')}if(!r.ok)throw Error('网盘读取失败（'+r.status+'）');return r}
 async function driveJSON(path){return (await driveFetch(path)).json()}
 async function cloudBlob(id){if(!connected())throw Error('请先绑定网盘');return (await driveFetch('files/'+encodeURIComponent(id)+'?alt=media')).blob()}
-async function cloudPatch(){throw Error('当前网盘为只读连接')}
+// Explicit file operations; no background upload or deletion.
+let cloudWriting=false, cloudPick=null, cloudEdit=null;
+function cloudContext(){if(!connected())throw Error(at('请先绑定网盘','Connect Google Drive first'));return {epoch:bindingEpoch,token,account:cloudAccount}}
+function assertCloudContext(ctx){if(!connected()||ctx.epoch!==bindingEpoch||ctx.token!==token||ctx.account!==cloudAccount)throw Error(at('网盘连接已变更，请重新操作','Drive connection changed; retry explicitly'))}
+function remoteParent(){return fileFolder.startsWith('remote:')?fileFolder.slice(7):'root'}
+const cloudFields='id,name,parents,trashed,starred',cloudApi='https://www.googleapis.com/drive/v3/files';
+async function cloudWriteRequest(ctx,url,method,body,contentType='application/json'){
+ assertCloudContext(ctx);
+ const r=await fetch(url,{method,headers:{Authorization:'Bearer '+ctx.token,'Content-Type':contentType},body,cache:'no-store',credentials:'omit',redirect:'error'});
+ assertCloudContext(ctx);
+ if(r.status===401){clearBinding();render();throw Error(at('网盘授权已失效，请重新绑定','Drive authorization expired; reconnect'))}
+ if(!r.ok)throw Error(at('Google Drive 写入失败','Google Drive write failed')+' ('+r.status+')');
+ const result=await r.json();assertCloudContext(ctx);if(!result.id)throw Error('Google Drive did not return a file ID');return result
+}
+async function cloudPatch(ctx,id,patch,extra={}){
+ return cloudWriteRequest(ctx,cloudApi+'/'+encodeURIComponent(id)+'?'+new URLSearchParams({fields:cloudFields,...extra}),'PATCH',JSON.stringify(patch))
+}
+async function cloudCreateFolder(ctx,name,parent){
+ return cloudWriteRequest(ctx,cloudApi+'?fields='+encodeURIComponent(cloudFields),'POST',JSON.stringify({name,mimeType:'application/vnd.google-apps.folder',parents:[parent]}))
+}
+async function cloudUpload(ctx,file,parent){
+ if(file.size>5*1024*1024)throw Error(at('本版单文件上传上限 5 MiB','This version supports files up to 5 MiB'));
+ const boundary='goldy_'+crypto.randomUUID(),type=/^[\w.+-]+\/[\w.+-]+$/.test(file.type)?file.type:'application/octet-stream';
+ const metadata=JSON.stringify({name:file.name,mimeType:type,parents:[parent]});
+ const body=new Blob(['--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+metadata+'\r\n--'+boundary+'\r\nContent-Type: '+type+'\r\n\r\n',file,'\r\n--'+boundary+'--\r\n']);
+ return cloudWriteRequest(ctx,'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields='+encodeURIComponent(cloudFields),'POST',body,'multipart/related; boundary='+boundary)
+}
+async function cloudMutation(ctx,fn,success){
+ if(cloudWriting)throw Error(at('正在写入网盘','Drive write in progress'));
+ assertCloudContext(ctx);cloudWriting=true;
+ try{const result=await fn();assertCloudContext(ctx);cloudFilesReady=false;fileReset();close();if(tab==='Cloud'&&fileSource==='Cloud'){try{await refreshCloud()}catch(e){toast(at('写入成功；列表刷新失败','Write succeeded; refresh failed'));return result}}if(success)toast(success);return result}finally{cloudWriting=false}
+}
+function pickCloudFiles(){if(!connected())return connectDialog();if(cloudWriting)return;cloudPick={ctx:cloudContext(),parent:remoteParent()};picker.accept='';picker.value='';close();picker.click()}
+async function uploadCloudFiles(files,pick){
+ if(!files.length)return;assertCloudContext(pick.ctx);
+ if(files.some(f=>f.size>5*1024*1024))throw Error(at('本版单文件上传上限 5 MiB；本次未上传','5 MiB per file limit; nothing uploaded'));
+ let done=0;
+ try{await cloudMutation(pick.ctx,async()=>{for(const f of files){await cloudUpload(pick.ctx,f,pick.parent);done++}},at('已上传 ','Uploaded ')+files.length)}
+ catch(e){cloudFilesReady=false;if(connected()&&pick.ctx.epoch===bindingEpoch&&tab==='Cloud'&&fileSource==='Cloud')try{await refreshCloud()}catch{};throw Error(at('已确认上传 ','Confirmed uploads ')+done+'/'+files.length+' · '+e.message)}
+}
+function remoteFileMenu(x){return btn(at('重命名','Rename'),'file-cloud-rename',x.id)+btn(at('移动','Move'),'file-cloud-move',x.id)+btn(x.starred?at('取消收藏','Unstar'):at('收藏','Star'),'file-cloud-star',x.id)}
+function cloudEditDialog(mode,id){
+ const x=cloudFiles.find(x=>x.id===id);if(!x)return;cloudEdit={ctx:cloudContext(),id,mode};
+ if(mode==='rename')show(title(at('重命名','Rename'))+'<input id="cloudEditName" maxlength="240" value="'+esc(x.name)+'">'+btn(at('保存','Save'),'file-cloud-edit-save','','primary'));
+ else show(title(at('移动','Move'))+'<select id="cloudEditParent"><option value="root">'+at('我的云端硬盘','My Drive')+'</option>'+cloudFolders.map(f=>'<option value="'+esc(f.id)+'">'+esc(f.name)+'</option>').join('')+'</select>'+btn(at('确认','Confirm'),'file-cloud-edit-save','','primary'))
+}
+async function cloudEditSave(){
+ const edit=cloudEdit;if(!edit)return;assertCloudContext(edit.ctx);const x=cloudFiles.find(x=>x.id===edit.id);if(!x)throw Error(at('文件已不在当前列表','File no longer in list'));
+ if(edit.mode==='rename'){const name=$('#cloudEditName')?.value.trim();if(!name)throw Error(at('请输入名称','Enter a name'));if(name===x.name){close();return}await cloudMutation(edit.ctx,()=>cloudPatch(edit.ctx,x.id,{name}),at('已修改云端文件名','Drive file renamed'))}
+ else if(edit.mode==='move'){const parent=$('#cloudEditParent')?.value;if(!parent||parent!=='root'&&!cloudFolders.some(f=>f.id===parent))throw Error(at('请选择有效文件夹','Choose a valid folder'));const fresh=await driveJSON('files/'+encodeURIComponent(x.id)+'?fields=parents');assertCloudContext(edit.ctx);const old=fresh.parents||[];const target=parent==='root'?(await driveJSON('files/root?fields=id')).id:parent;assertCloudContext(edit.ctx);if(old.includes(target)){close();return}await cloudMutation(edit.ctx,()=>cloudPatch(edit.ctx,x.id,{}, {addParents:target,...(old.length?{removeParents:old.join(',')}: {})}),at('已移动云端文件','Drive file moved'))}
+ cloudEdit=null
+}
 async function refreshCloud(){
  if(!connected())return connectDialog();if(cloudBusy)return;cloudBusy=true;const epoch=bindingEpoch,wantFiles=tab==='Cloud'&&fileSource==='Cloud';
  try{
@@ -1051,7 +1106,7 @@ async function refreshCloud(){
  }finally{cloudBusy=false;if(!wantFiles&&connected()&&tab==='Cloud'&&fileSource==='Cloud'&&!cloudFilesReady)run(refreshCloud)}
 }
 function previewBlob(f,label,video,back=''){const u=URL.createObjectURL(f);show(title(label,true)+'<div id="readOnlyPreview"></div>'+back);const el=document.createElement(video?'video':'img');el.src=u;el.controls=true;el.style.maxWidth='100%';$('#readOnlyPreview').append(el);const observer=new MutationObserver(()=>{if(!el.isConnected){URL.revokeObjectURL(u);observer.disconnect()}});observer.observe(modal,{childList:true,subtree:true});modal.addEventListener('close',()=>{URL.revokeObjectURL(u);observer.disconnect()},{once:true})}
-async function cloudPreview(id,files=false){if(!connected()||activeSource()!=='Cloud')throw Error('请先绑定网盘');const x=cloud.find(v=>v.id===id),epoch=bindingEpoch;if(!x)return;const important=files?btn(cloudFiles.find(v=>v.id===id)?.important?at('取消重要','Unmark important'):at('标记重要','Mark important'),'file-remote-important',id):'';if(x.size>32*1024*1024||kind(x)==='videos'){show(title(x.name,true)+'<a target="_blank" rel="noopener noreferrer" href="https://drive.google.com/open?id='+encodeURIComponent(id)+'">'+t('在 Google Drive 打开')+'</a>'+important);return}const b=await cloudBlob(id);if(epoch!==bindingEpoch||!connected()||activeSource()!=='Cloud')return;previewBlob(b,x.name,false,btn('下载 / 导出','download',id)+important)}
+async function cloudPreview(id,files=false){if(!connected()||activeSource()!=='Cloud')throw Error('请先绑定网盘');const x=cloud.find(v=>v.id===id),epoch=bindingEpoch;if(!x)return;const important=files?btn(cloudFiles.find(v=>v.id===id)?.important?at('取消重要','Unmark important'):at('标记重要','Mark important'),'file-remote-important',id)+remoteFileMenu(x):'';if(x.size>32*1024*1024||kind(x)==='videos'){show(title(x.name,true)+'<a target="_blank" rel="noopener noreferrer" href="https://drive.google.com/open?id='+encodeURIComponent(id)+'">'+t('在 Google Drive 打开')+'</a>'+important);return}const b=await cloudBlob(id);if(epoch!==bindingEpoch||!connected()||activeSource()!=='Cloud')return;previewBlob(b,x.name,false,btn('下载 / 导出','download',id)+important)}
 async function scanVerified(){if(activeSource()!=='Cloud'||!connected())throw Error('只有已绑定的云端页面可以识别已备份副本');const epoch=bindingEpoch;show(title('识别本地已有照片')+'<p>正在核对云端文件和本地浏览器副本…</p>');const matches=[],remote=cloud.filter(x=>x.sha256);for(const x of items.filter(v=>isLive(v)&&media(v))){if(epoch!==bindingEpoch||!connected())throw Error('网盘连接已变更');let possible=remote.filter(y=>y.size===x.size);if(!possible.length)continue;let h=await digest(x);for(const y of possible.filter(y=>y.sha256.toLowerCase()===h)){const fresh=await driveJSON('files/'+encodeURIComponent(y.id)+'?fields=id,trashed,size,sha256Checksum');if(!fresh.trashed&&Number(fresh.size)===x.size&&fresh.sha256Checksum?.toLowerCase()===h){matches.push(x);break}}}if(epoch!==bindingEpoch||!connected()||activeSource()!=='Cloud')throw Error('网盘连接已变更');show(title('已核实的浏览器副本')+'<p>发现 '+matches.length+' 项内容完全一致，共 '+fmt(matches.reduce((n,x)=>n+x.size,0))+'。</p>'+matches.map(x=>'<p>'+userText(x.name)+'</p>').join('')+'<p class="notice">仅核实已经导入本软件的副本，不代表已扫描手机全部照片。网页版无法安全删除系统原图，本版不自动删除任何照片。</p>')}
 function localSyncDialog(){show(title('读取本地照片')+'<p>本地照片与云端照片独立。本入口只临时读取你选择的文件，不上传、不写入浏览器数据库、不复制原件。</p>'+(typeof window.showDirectoryPicker==='function'?btn('选择整个照片文件夹','localfolder','','primary')+'<p>支持的浏览器可一次读取整个文件夹及子文件夹。</p>':'<p class="notice">iPhone 网页无法获得系统相册持续访问权限。真正的自动同步须安装 iOS 原生版；原生版尚未发布。系统照片选择器可能从 iCloud 下载原件，网页无法保证此过程零流量。</p>')+btn('选择多张照片（临时查看）','localpick')+(localRefs.length?btn('查看本次已读取的照片','localrefs'):'')+'<p class="muted">仅本次网页会话有效；不等于自动同步。云端照片及主动上传是独立功能，本次不接入。</p>')}
 function localRefView(){let count=localRefs.length,max=Math.max(0,Math.ceil(count/40)-1);localRefPage=Math.min(max,Math.max(0,localRefPage));show(title('本地照片 · 临时读取')+'<p>'+count+' 项 · 未上传、未复制</p><div class="row">'+btn('上一页','localprev')+btn('下一页','localnext')+(localRefFolder?btn('刷新文件夹','localrescan'):'')+'</div>'+localRefs.slice(localRefPage*40,(localRefPage+1)*40).map((f,i)=>'<div class="listitem"><div class="grow">'+userText(f.name)+'</div>'+btn('查看','localrefview',String(localRefPage*40+i))+'</div>').join('')+'<p>'+ (localRefPage+1)+' / '+(max+1)+'</p>')}
