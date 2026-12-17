@@ -6,7 +6,7 @@ import {sameBytes,findImportMatch,checkpoint,bumpCover,pickCover} from './goldy-
 import {readPhotoDate,photoSortTime} from './goldy-photo-date.js?v=20261215-2301';
 import {createQuickSort} from "./goldy-quick-sort.js?v=20261217-0743";
 import {t,localize,currentLanguage,setLanguage} from "./goldy-drive-language.js?v=20261217-1159";
-const VERSION='20261217-1040', $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal'), picker=$('#picker');
+const VERSION='20261217-1202', $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal'), picker=$('#picker');
 const at=(zh,en)=>currentLanguage()==='en'?en:zh;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const userText=x=>'<span data-drive-user>'+esc(x)+'</span>';
@@ -142,13 +142,16 @@ function emptyPhotos(){
 const emptyCoverIcon='<svg class="drive-empty-cover-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="17" height="18" rx="3"/><circle cx="8" cy="8" r="1.6"/><path d="m3 18 5-5 4 4 4-5 4 4M20 2v6m-3-3h6"/></svg>';
 function albumsView(list,s){let names=s==='Local'?sortedAlbumNames():['全部照片','个人收藏',...new Set(list.flatMap(x=>x.groups||[]))];return `<div class="grid album-cover-grid">${names.map(n=>{let sub=n==='全部照片'?list:n==='个人收藏'?list.filter(x=>favorite(x,s)):list.filter(x=>(x.groups||[]).includes(n));return `<button class="albumCard" data-act="group" data-val="${esc(n)}"><div class="cover">${(s==='Local'?albumCover(n,sub):sub[0])?thumb(s==='Local'?albumCover(n,sub):sub[0],s):emptyCoverIcon}</div><b>${['全部照片','个人收藏'].includes(n)?esc(n):userText(n)} <small>${sub.length}</small></b></button>`}).join('')}</div>`}
 function toolbar(){const svg=path=>'<svg class="drive-tool-icon" viewBox="0 0 24 24" aria-hidden="true">'+path+'</svg>';const tools=[['导入','import','media','<rect x="2" y="3" width="15" height="17" rx="2"/><circle cx="7" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 3-3M20 9v11m-3-3 3 3 3-3"/>'],['搜索','search','','<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>'],['新建相册','albumadd','','<path d="M3 7V5a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Zm5 6h8m-4-4v8"/>'],['极速整理','sort','','<path d="m3 20 12-12 3 3L6 23 3 20Zm10-10 3 3M7 2v6M4 5h6M19 1v6m-3-3h6M20 15v6m-3-3h6"/>'],[currentLanguage()==='en'?'Auto sort':'自动整理','auto-sort-open','','<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5"/>']];return '<div class="tools album-tools">'+tools.map(([n,act,val,path])=>btn(svg(path)+'<span class="drive-tool-label">'+n+'</span>',act,val)).join('')+'</div>'}
-function photoSources(backup=false){
- if(backup)return '<div class="seg album-sources">'+[['Local','本地'],['Cloud','云端']].map(([v,n])=>btn(n,'backup-source',v,backupSource===v?'active':'')).join('')+'</div>';
+function sourceTabs(selectedSource,backup=false){
  const icon=p=>'<svg class="drive-source-icon" viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
  const phone=icon('<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/>'),cloudIcon=icon('<path d="M6 19a5 5 0 0 1-1-10 7 7 0 0 1 13 2 4 4 0 0 1 0 8z"/>');
  const arrow=up=>'<svg class="drive-source-direction" viewBox="0 0 12 12" aria-hidden="true"><path d="'+(up?'M6 2 11 10H1Z':'M1 2H11L6 10Z')+'"/></svg>';
- const selectedSource=tab==='Cloud'?'Cloud':source;
- return '<div class="seg album-sources drive-photo-sources">'+[['Local','本地照片',phone,true],['Cloud','云端照片',cloudIcon,false]].map(([key,n,img,up])=>'<button type="button" data-act="source" data-val="'+key+'" class="'+(selectedSource===key?'active':'')+'" aria-pressed="'+(selectedSource===key)+'"><span class="drive-source-inner">'+img+'<span>'+n+'</span>'+arrow(up)+'</span></button>').join('')+'</div>';
+ const options=backup?[['local',at('本地数据','Local data'),phone,true],['cloud',at('云端数据','Cloud data'),cloudIcon,false]]:[['Local',at('本地照片','Local photos'),phone,true],['Cloud',at('云端照片','Cloud photos'),cloudIcon,false]];
+ return '<div class="seg album-sources drive-photo-sources">'+options.map(([key,n,img,up])=>'<button type="button" data-act="'+(backup?'backup-preview-source':'source')+'" data-val="'+key+'" class="'+(selectedSource===key?'active':'')+'" aria-pressed="'+(selectedSource===key)+'"><span class="drive-source-inner">'+img+'<span>'+n+'</span>'+arrow(up)+'</span></button>').join('')+'</div>';
+}
+function photoSources(backup=false){
+ if(backup)return '<div class="seg album-sources">'+[['Local','本地'],['Cloud','云端']].map(([v,n])=>btn(n,'backup-source',v,backupSource===v?'active':'')).join('')+'</div>';
+ return sourceTabs(tab==='Cloud'?'Cloud':source);
 }
 const heartPath='<path d="M12 21S2 14 2 8.5C2 3 8 1 12 6c4-5 10-3 10 2.5C22 14 12 21 12 21Z"/>';
 const sharePath='<path d="M12 15V3m-4 4 4-4 4 4M7 10H4v11h16V10h-3"/>';
@@ -329,12 +332,7 @@ function bpColorSave(v){
  save('folderColorsV1',next);bpColors=next;close();render()
 }
 
-function bpTabs(){
- const tr=backupPreviewLabel;
- return '<div class="drive-bp-tabs">'+['cloud','local'].map(s=>{
- const cloud=s==='cloud',active=bpSource===s,label=tr(cloud?'网盘云端文件':'手机本地文件',cloud?'Cloud drive files':'Local phone files'),verb=tr(cloud?'下载':'上传',cloud?'Download':'Upload');
- return '<button class="drive-bp-tab'+(active?' active':'')+'" data-act="backup-preview-source" data-val="'+s+'" aria-pressed="'+active+'" aria-label="'+esc(label+' '+verb)+'"><svg viewBox="0 0 340 40" aria-hidden="true" class="drive-bp-tab-art"><g stroke="currentColor" fill="none" stroke-width="1.6">'+(cloud?'<path d="M12 27a6 6 0 0 1-1-12 9 9 0 0 1 17 2 5 5 0 0 1-1 10z"/>':'<rect x="13" y="8" width="13" height="24" rx="3"/><path d="M17 28H22"/>')+'</g><text x="39" y="20" dominant-baseline="central" font-size="14" fill="currentColor">'+esc(label)+'</text><g class="drive-bp-tab-action"><text x="309" y="'+(cloud?28:12)+'" dominant-baseline="central" text-anchor="end" font-size="13" fill="currentColor">'+esc(verb)+'</text><path d="'+(cloud?'M316 24H328L322 33Z':'M316 17H328L322 8Z')+'" fill="currentColor"/></g>'+(cloud?'<line x1="5" x2="335" y1="39.5" y2="39.5" stroke="#BBCBDD" stroke-width=".7"/>':'')+'</svg></button>'}).join('')+'</div>';
-}
+function bpTabs(){return sourceTabs(bpSource,true)}
 function bpRecords(){
  if(bpFolder===null)return [];
  if(bpSource==='cloud')return Array.from({length:3},(_,i)=>({id:'demo:'+i,name:backupPreviewLabel('示例文件 ','Sample file ')+(i+1),demo:true}));
@@ -661,16 +659,24 @@ async function guardedSortWrite(id,patch,expected){
 const quickSort=createQuickSort({albumCover,renderPreservingPreviews,guardedWrite:guardedSortWrite,moveAlbumRecords,moveResultMessage,moveUndoEntries,shortcutBar:()=>albumShortcutBar(true),fitShortcutLabels,esc,load,save,media,thumb,toast,render,purgeExpired:()=>purgeSortTrash(),purgeSelected:ids=>purgeSortTrash(ids),items:()=>items,albums:()=>albums,addAlbum,write:async(id,patch)=>{let before=null,after=null;await tx('readwrite',store=>{const r=store.get(id);r.onsuccess=()=>{if(!r.result){r.transaction.abort();return}before=r.result;after={...before,...patch};store.put(after)}});await readChangedRecords([id]);trackAlbumChange(before,after)}});
 
 /* Auto sort candidate: local imported photos only. Never delete external originals. */
-let autoSortPage=false,autoSortDetail='',autoSortBusy=false,autoSortSignature='';
+let autoSortPage=false,autoSortDetail='',autoSortBusy=false,autoSortSignature='',autoLiveChanged=[],autoLiveScanned=[],autoRuleSelected='';
 const ap=()=>({enabled:false,duplicate:true,similar:false,category:false,similarity:false,...load('autoSortPrefs',{})});
 const al=()=>{const x=load('autoSortLog',{});return {scanned:Array.isArray(x.scanned)?x.scanned:[],events:Array.isArray(x.events)?x.events:[]}};
 const autoPhoto=x=>!!x&&!x.deleted&&kind(x)==='photos'&&x.blob instanceof Blob&&x.blob.size>0;
 const autoMeta=x=>JSON.stringify({groups:[...(x.groups||[])].sort(),favorite:!!x.favorite,important:!!x.important,backupFolder:x.backupFolder||'',backupId:x.backupId||'',photoTakenAt:x.photoTakenAt||null,photoDateSource:x.photoDateSource||null,date:x.photoTakenAt?null:x.date||null});
 const autoKey=x=>JSON.stringify([x.id,x.blob.size,x.type,autoMeta(x),x.autoSortedAt||null]);
 const ai=path=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+path+'</svg>';
+function autoRuleCounts(){
+ const log=al(),sets=smartGroups(true),groups=sets.similarity.filter(g=>g.id.startsWith('sim:')&&g.id!=='sim:screens'&&g.ids.length>1);
+ return {duplicate:new Set([...log.events.flatMap(e=>e.ids||[]),...autoLiveChanged]).size,similar:new Set(groups.flatMap(g=>g.ids)).size,category:new Set(sets.category.flatMap(g=>g.ids)).size,cleanup:items.filter(x=>media(x)&&x.deleted).length};
+}
+function updateAutoSortView(){
+ if(!autoSortPage||document.hidden||modal.open||detailId||selecting||document.body.classList.contains('qs-open'))return;
+ if(['','smart-group','similar-review','similarity'].includes(autoSortDetail))render();
+}
 function autoSortMarkup(){
  const p=ap(),log=al(),trash=items.filter(x=>media(x)&&x.deleted),policy=load('sortTrashRetention',null),clean=!!policy&&policy.mode!=='never'&&Number.isInteger(policy.days);
- const stats=[['已扫描','Scanned',log.scanned.length,'scanned','<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8"/>'],['已整理','Sorted',log.events.reduce((n,e)=>n+(e.ids?.length||0),0),'sorted','<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'],['回收站','Trash',trash.length,'trash','<path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>']];
+ const stats=[['已扫描','Scanned',(autoSortBusy?autoLiveScanned.length:log.scanned.length),'scanned','<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8"/>'],['已整理','Sorted',autoRuleCounts().duplicate,'sorted','<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'],['回收站','Trash',trash.length,'trash','<path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>']];
  const top='<div class="drive-auto-top"><button type="button" class="drive-auto-back" data-act="auto-sort-back" aria-label="'+at('返回','Back')+'">'+ai('<path d="m15 5-7 7 7 7"/>')+'</button><div class="drive-auto-heading"><h2>'+at('自动整理中心','Auto sort center')+'</h2>'+autoSwitch('enabled',p.enabled,at('自动整理','Auto sort'))+'</div><button type="button" class="drive-auto-close" data-act="auto-sort-close" aria-label="'+at('关闭','Close')+'">'+ai('<path d="m6 6 12 12M18 6 6 18"/>')+'</button></div>';
  if(autoSortDetail==='face'||autoSortDetail==='similarity'||autoSortDetail==='smart-group'||autoSortDetail==='similar-review')return smartMarkup(top);
  if(autoSortDetail){
@@ -685,7 +691,8 @@ function autoSortMarkup(){
   ['category',p.category||p.similarity,'智能分类','Smart albums','<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'],
   ['cleanup',clean,'自动清空','Auto empty',trashPath]
  ];
- const ruleCards=rules.map(([key,on,zh,en,path])=>'<div class="drive-auto-rule"><div>'+ai(path)+autoSwitch(key,on,at(zh,en))+'</div><span>'+at(zh,en)+'</span></div>').join('');
+ const counts=autoRuleCounts();
+ const ruleCards=rules.map(([key,on,zh,en,path])=>'<div class="drive-auto-rule'+(autoRuleSelected===key?' is-selected':'')+'"><button type="button" class="drive-auto-rule-open" data-act="auto-sort-rule-open" data-val="'+key+'" aria-label="'+at(zh,en)+' · '+counts[key]+'"></button><div class="drive-auto-rule-controls">'+ai(path)+autoSwitch(key,on,at(zh,en))+'</div><span class="drive-auto-rule-label">'+at(zh,en)+'</span><strong class="drive-auto-rule-count">'+counts[key]+'</strong></div>').join('');
  return '<section class="drive-auto">'+top+'<div class="drive-auto-stats">'+stats.map(([zh,en,n,key,path])=>'<button type="button" data-act="auto-sort-detail" data-val="'+key+'">'+ai(path)+'<strong>'+n+'</strong><span>'+at(zh,en)+'</span></button>').join('')+'</div><h2 class="drive-auto-rule-title">'+at('自动整理规则','Auto sort rules')+'</h2><div class="drive-auto-rules">'+ruleCards+'</div>'+smartOverview()+'<button type="button" class="drive-auto-history" data-act="auto-sort-detail" data-val="history">'+ai('<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>')+'<span>'+at('整理记录','Sort history')+'</span>›</button></section>';
 }
 function autoSwitch(key,on,label){
@@ -693,9 +700,17 @@ function autoSwitch(key,on,label){
 }
 async function autoSortAct(a,v){
  if(a.startsWith('auto-sort-smart-'))return smartAct(a,v);
- if(a==='auto-sort-open'){if(source!=='Local')return;autoSortPage=true;autoSortDetail='';render();runAutoSort();return}
- if(a==='auto-sort-close'){autoSortPage=false;autoSortDetail='';smartPicked.clear();render();return}
+ if(a==='auto-sort-open'){if(source!=='Local')return;autoSortPage=true;autoSortDetail='';autoRuleSelected='';render();runAutoSort();return}
+ if(a==='auto-sort-close'){autoSortPage=false;autoSortDetail='';autoRuleSelected='';smartPicked.clear();render();return}
  if(a==='auto-sort-back'){if(autoSortDetail==='smart-group'){autoSortDetail=smartParent;smartPicked.clear()}else if(autoSortDetail)autoSortDetail='';else autoSortPage=false;render();return}
+ if(a==='auto-sort-rule-open'){
+  autoRuleSelected=v;
+  if(v==='similar'){autoSortDetail='similar-review';render();runSmart();return}
+  if(v==='category'){render();app.querySelector('.drive-smart-section')?.scrollIntoView({block:'nearest'});runSmart();return}
+  if(v==='duplicate'){autoSortDetail='sorted';render();return}
+  if(v==='cleanup'){quickSort.open({trash:true});return}
+  return
+ }
  if(a==='auto-sort-detail'){if(v==='trash'){quickSort.open({trash:true});return}autoSortDetail=v;render();return}
  if(a!=='auto-sort-toggle')return;
  if(v==='cleanup'){
@@ -704,37 +719,37 @@ async function autoSortAct(a,v){
   save('sortTrashRetention',on?{mode:'never',days:null}:{mode:'30',days:30});render();if(!on)await quickSort.checkExpiry();return
  }
  if(!['enabled','duplicate','similar','category','similarity'].includes(v))return;
- const p=ap();if(v==='category'&&!autoSortDetail){p.category=p.similarity=!(p.category||p.similarity)}else p[v]=!p[v];save('autoSortPrefs',p);autoSortSignature='';render();if(p.enabled){runAutoSort();runSmart()}
+ const p=ap();if(v==='category'&&!autoSortDetail){p.category=p.similarity=!(p.category||p.similarity)}else p[v]=!p[v];save('autoSortPrefs',p);autoSortSignature='';render();if(p.enabled)runAutoSort()
 }
 async function runAutoSort(){
  if(!autoSortPage)return;
  await runSmart();
  const allowed=()=>autoSortPage&&!document.hidden&&!importBusy&&!modal.open&&!detailId&&!selecting&&!document.body.classList.contains('qs-open')&&ap().enabled&&ap().duplicate;
- if(autoSortBusy||!allowed())return;
- autoSortBusy=true;
+ if(autoSortBusy||smartBusy||!allowed())return;
+ autoSortBusy=true;autoLiveChanged=[];autoLiveScanned=[];
  try{
   const rows=(await tx('readonly',s=>s.getAll())).filter(autoPhoto).sort((a,b)=>(a.importedAt||a.date||0)-(b.importedAt||b.date||0)||String(a.id).localeCompare(String(b.id)));
   const signature=rows.map(autoKey).join('|');if(signature===autoSortSignature)return;
-  const buckets=new Map(),cache=new WeakMap(),scanned=[],changed=[];
+  const buckets=new Map(),cache=new WeakMap(),scanned=autoLiveScanned,changed=autoLiveChanged;updateAutoSortView();
   for(const x of rows){
    if(!allowed())break;
    const key=JSON.stringify([x.blob.size,x.type,autoMeta(x)]),peers=buckets.get(key)||[];
    let keeper=null;for(const y of peers){if(await sameBytes(x.blob,y.blob,cache)){keeper=y;break}}
-   scanned.push(x.id);
+   scanned.push(x.id);if(scanned.length%20===0)updateAutoSortView();
    if(!keeper||x.autoSortedAt){peers.push(x);buckets.set(key,peers);continue}
    let before,after;const stamp=Date.now();
    await tx('readwrite',s=>{const k=s.get(keeper.id);k.onsuccess=()=>{const keep=k.result;if(!autoPhoto(keep)||autoKey(keep)!==autoKey(keeper))return;const r=s.get(x.id);r.onsuccess=()=>{const fresh=r.result;if(!allowed()||!autoPhoto(fresh)||autoKey(fresh)!==autoKey(x)||fresh.autoSortedAt)return;before=fresh;after={...fresh,deleted:stamp,autoSortedAt:stamp};s.put(after)}}});
-   if(after){changed.push(x.id);await readChangedRecords([x.id]);trackAlbumChange(before,after)}
+   if(after){changed.push(x.id);await readChangedRecords([x.id]);trackAlbumChange(before,after);updateAutoSortView()}
   }
   const log=al();if(scanned.length===rows.length)autoSortSignature=rows.filter(x=>!changed.includes(x.id)).map(autoKey).join('|');
   if(scanned.length||!rows.length){log.scanned=scanned;if(changed.length||!log.events.length)log.events=[{time:Date.now(),scanned:scanned.length,ids:changed},...log.events].slice(0,100);save('autoSortLog',log)}
   if((changed.length||autoSortPage)&&!modal.open&&!detailId&&!selecting&&!document.body.classList.contains('qs-open'))render();
- }catch(e){console.warn('Auto sort stopped',e);toast(at('自动整理未完成','Auto sort incomplete'))}finally{autoSortBusy=false}
+ }catch(e){console.warn('Auto sort stopped',e);toast(at('自动整理未完成','Auto sort incomplete'))}finally{autoSortBusy=false;autoLiveChanged=[];autoLiveScanned=[];updateAutoSortView()}
 }
 
 
 /* Smart albums are virtual references to existing imported photos. */
-let smartBusy=false,smartFeatures=load('smartPhotoFeaturesV1',{}),smartPicked=new Set(),smartGroup='',smartParent='',smartFailed=0,smartMembership=load('smartAlbumMatchesV1',{});
+let smartProgress={done:0,total:0,failed:0},smartBusy=false,smartFeatures=load('smartPhotoFeaturesV1',{}),smartPicked=new Set(),smartGroup='',smartParent='',smartFailed=0,smartMembership=load('smartAlbumMatchesV1',{});
 const smartConfig=()=>{const p=load('smartAlbumRulesV1',{});return {names:p.names||{},custom:Array.isArray(p.custom)?p.custom:[],refs:p.refs||{}}};
 const smartPhotos=()=>items.filter(autoPhoto).sort((a,b)=>String(a.id).localeCompare(String(b.id)));
 const smartDefaults=[['logo','Logo','Logo'],['landscape','风景','Scenery'],['screens','截图','Screenshots'],['family','全家福','Family photos'],['pets','宠物','Pets'],['food','美食','Food'],['buildings','建筑','Buildings']];
@@ -779,7 +794,7 @@ function smartMarkup(top){
  }
  if(autoSortDetail==='similar-review'){
   const groups=sets.similarity.filter(g=>g.id.startsWith('sim:')&&g.id!=='sim:screens'&&g.ids.length>1);
-  return '<section class="drive-auto">'+top+'<h2>'+at('相似照片','Similar photos')+'</h2><p class="muted">'+at('相似照片只供人工筛选，不会自动删除。','Review only; similar photos are never deleted automatically.')+'</p><div class="drive-smart-review">'+groups.map(smartCard).join('')+'</div>'+(groups.length?'':empty(at(smartBusy?'正在识别':'暂无相似照片',smartBusy?'Scanning':'No similar photos')))+'</section>';
+  return '<section class="drive-auto">'+top+'<h2>'+at('相似照片','Similar photos')+'</h2><p class="muted">'+at('相似照片只供人工筛选，不会自动删除。','Review only; similar photos are never deleted automatically.')+'</p><div class="drive-smart-review">'+groups.map(smartCard).join('')+'</div>'+(groups.length?'':empty(at(smartBusy?'正在识别':p.similar?'暂无相似照片':'请先开启相似照片',smartBusy?'Scanning':p.similar?'No similar photos':'Enable similar photos first')))+'</section>';
  }
  const key=autoSortDetail;
  const label=key==='face'?at('人脸分类','People'):at('相似度分类','Similarity');
@@ -792,7 +807,9 @@ function smartRow(groups,key,levels=[]){
 let smartHomeOffset=0;
 function smartOverview(){
  const sets=smartGroups(),levels=[['face','人脸分类','People'],['similarity','相似度分类','Similarity']].map(([id,zh,en])=>({id,name:at(zh,en),ids:sets[id].flatMap(g=>g.ids),count:sets[id].length}));
- return '<section class="drive-smart-section"><div class="drive-smart-title"><h2>'+at('智能分类','Smart albums')+'</h2>'+btn(at('查看相似照片','Review similar photos'),'auto-sort-smart-review')+'</div>'+smartRow(sets.category,'category',levels)+(smartBusy?'<small class="muted">'+at('正在识别','Scanning')+'</small>':'')+'</section>';
+ const p=ap(),status=smartBusy?at('正在识别 ','Scanning ')+smartProgress.done+' / '+smartProgress.total:(p.enabled&&(p.category||p.similarity)&&smartProgress.total?at('已识别 ','Processed ')+smartProgress.done+' / '+smartProgress.total:'');
+ const note=p.category?at('Logo、风景、全家福等可选择参考照片进行匹配；截图按文件名或标记识别。','Logo, scenery and family albums match selected reference photos; screenshots use names or flags.'):'';
+ return '<section class="drive-smart-section"><div class="drive-smart-title"><h2>'+at('智能分类','Smart albums')+'</h2></div>'+smartRow(sets.category,'category',levels)+(status?'<small class="muted" aria-live="polite">'+status+(smartProgress.failed?' · '+at('未能读取 ','Unreadable ')+smartProgress.failed:'')+'</small>':'')+(note?'<small class="muted">'+note+'</small>':'')+'</section>';
 }
 async function smartAct(a,v){
  const cfg=smartConfig(),sets=smartGroups(autoSortDetail==='similar-review'||(autoSortDetail==='smart-group'&&smartParent==='similar-review')),g=Object.values(sets).flat().find(x=>x.id===v);
@@ -823,17 +840,20 @@ async function runSmart(){
  if(smartBusy||!allowed())return;smartBusy=true;
  let dirty=false,changed=false;
  try{
-  const xs=smartPhotos(),valid=new Set(xs.map(x=>x.id));for(const id of Object.keys(smartFeatures))if(!valid.has(id)){delete smartFeatures[id];dirty=true}
+  const xs=smartPhotos(),valid=new Set(xs.map(x=>x.id));smartProgress={done:0,total:xs.length,failed:0};for(const id of Object.keys(smartFeatures))if(!valid.has(id)){delete smartFeatures[id];dirty=true}updateAutoSortView();
   for(const x of xs){
    if(!allowed())break;const k=smartFeatureKey(x),prev=smartFeatures[x.id];
-   if(prev?.k===k&&(prev.f||Date.now()-prev.failedAt<86400000))continue;
-   const q=await imageFeature(x.blob);
-   smartFeatures[x.id]=q?{k,f:q}:{k,f:null,failedAt:Date.now()};if(!q)smartFailed++;dirty=true;
-   await new Promise(r=>setTimeout(r,12));
+   if(!(prev?.k===k&&(prev.f||Date.now()-prev.failedAt<86400000))){
+    const q=await imageFeature(x.blob);
+    smartFeatures[x.id]=q?{k,f:q}:{k,f:null,failedAt:Date.now()};if(!q)smartFailed++;dirty=true;
+    await new Promise(r=>setTimeout(r,12));
+   }
+   smartProgress.done++;if(!smartFeatures[x.id]?.f)smartProgress.failed++;
+   if(smartProgress.done%20===0&&allowed()){changed=smartUpdateMembership(smartPhotos(),ap())||changed;updateAutoSortView()}
   }
   if(dirty)try{save('smartPhotoFeaturesV1',smartFeatures)}catch{console.warn('Smart feature storage unavailable')}
-  if(allowed())changed=smartUpdateMembership(smartPhotos(),ap());
- }catch(e){console.warn('Smart scan stopped',e)}finally{smartBusy=false;if((changed||dirty)&&autoSortPage&&['smart','smart-group','similar-review'].includes(autoSortDetail)&&!modal.open)render()}
+  if(allowed())changed=smartUpdateMembership(smartPhotos(),ap())||changed;
+ }catch(e){console.warn('Smart scan stopped',e)}finally{smartBusy=false;updateAutoSortView()}
 }
 function startSort(){if(source==='Cloud')return previewNotice('云端暂未开放');quickSort.open()}
 // Read-only access: no upload or automatic deletion.
