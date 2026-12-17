@@ -17,3 +17,11 @@
 #app .drive-me-languages button{flex:1;min-width:0;white-space:nowrap;background:#fff;color:inherit;border:1px solid var(--gh-border,var(--line));border-radius:7px;padding:6px 2px}
 #app .drive-me-languages button[aria-pressed="true"]{background:var(--ga-selected,var(--goldy-page-bg));font-weight:600}
 #app .drive-me>p.muted{margin:10px 0;font-size:12px;line-height:1.5}
+
+body[data-drive-tab="Me"] .goldy-drive-search-row{display:none!important}
+body[data-drive-tab="Me"][data-goldy-chrome-follow] #app{padding-left:0;padding-right:0;padding-top:0}
+.drive-me-shell{width:100%;position:relative;background-image:var(--drive-home-scene,none);background-position:center top;background-size:cover;background-repeat:no-repeat}
+#drive-shared-home{border:0;width:100%;display:block;min-height:350px;height:clamp(450px,155vw,780px);background:transparent}
+#drive-shared-home[hidden]{display:none}
+#drive-home-fallback{padding:14px;text-align:center}
+.drive-me-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
