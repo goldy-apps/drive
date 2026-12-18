@@ -19,3 +19,5 @@ dialog.drive-photo-quality h2{font-size:14px;line-height:1.2;text-align:center;m
 body[data-goldy-header-app="drive"] dialog.drive-photo-quality .dpq-options button[aria-pressed=true],
 dialog.drive-photo-quality .dpq-options button[aria-pressed=true]{background:#eef0f4;border-color:transparent;box-shadow:none;color:var(--gh-ink,#385883);font-weight:700}
 .dpq-options button .dpq-default{font-size:8px;line-height:1;color:#6c7887;font-weight:500}
+
+.dpq-options button[aria-pressed=true] span:first-child{font-weight:700;color:var(--gh-ink,#385883)}
