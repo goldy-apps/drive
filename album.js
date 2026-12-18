@@ -262,9 +262,34 @@ function qualityDefault(){return normalizeQuality(load('photoQualityV1','standar
 async function photoSettings(){close();const q=await photoQualityDialog({lang:currentLanguage(),initial:qualityDefault(),settings:true});if(q!==null){save('photoQualityV1',q);toast(at('已保存照片画质设置','Photo quality saved'))}}
 async function chooseBatchQuality(files,cloud=false){if(memoryLibrary||!files.some(isPhoto))return 'original';close();return photoQualityDialog({lang:currentLanguage(),initial:qualityDefault(),cloud})}
 function profilePage(){const u=window.GoldyAccount?.state?.();show(title(at('个人资料','Personal profile'))+(u?'<p>'+at('姓名','Name')+'：'+userText(u.displayName||at('尚未设置','Not set'))+'</p><p>'+at('账号邮箱','Account email')+'：'+userText(u.email||'')+'</p><p class="muted">'+at('个人简介、居住地及跨应用资料同步尚未接通。','Bio, residence and cross-app profile sync are not connected yet.')+'</p>':'<p>'+at('请先登录 Goldy Account','Sign in to Goldy Account first')+'</p>'+btn(at('我的账号','My account'),'profile-account')))}
-function driveSettingsPage(){show(title(at('设置','Settings'))+'<div class="drive-me-settings">'+[['photo-settings',at('照片保存设置','Photo save settings')],['connect',at('绑定网盘','Connect drive')],['profile-language',at('语言设置','Language')],['profile-share',at('分享软件','Share app')],['profile-install',at('添加到主屏幕','Add to Home Screen')],['about',at('关于软件','About')]].map(([k,z])=>btn(esc(z),k)).join('')+'</div>')}
+function driveSettingsPage(){show(title(at('设置','Settings'))+'<div class="drive-me-settings">'+[['photo-settings',at('照片保存设置','Photo save settings')],['connect',at('绑定网盘','Connect drive')],['profile-language',at('语言设置','Language')],['profile-share',at('分享软件','Share app')],['profile-install',at('添加到主屏幕','Add to Home Screen')],['about',at('关于软件','About')]].map(([k,z])=>btn(esc(z),k)).join('')+'<button type="button" data-drive-diagnostic="open">'+esc(at('本地数据检测','Local data check'))+'</button></div>')}
 function profileAction(key){if(key==='account'){close();document.getElementById('goldy-header-account')?.click();return}if(key==='profile')return profilePage();if(key==='settings')return driveSettingsPage();if(key==='photo-settings')return photoSettings();if(key==='share'){close();document.getElementById('goldy-header-share')?.click();return}if(key==='install'){close();window.GoldyOnboarding?.openGuide?.();return}if(key==='language'){show(title(at('语言设置','Language'))+btn('简体中文','profile-lang','zh')+btn('English','profile-lang','en'));return}if(['Album','Local','Cloud'].includes(key))return act('tab',key);if(['connect','about'].includes(key))return act(key)}
 if(!memoryLibrary)configureDriveHome({open:key=>run(()=>profileAction(key)),lang:currentLanguage});
+
+/* Temporary recovery diagnostic: existing database only, no writes, no migration. */
+async function localDataDiagnostic(){
+ const heading=at('本地数据检测','Local data check');
+ show(title(heading)+'<p data-drive-diagnostic-progress>'+esc(at('正在只读检查本机数据库…','Reading the local database…'))+'</p>');
+ const marker=modal.querySelector('[data-drive-diagnostic-progress]');
+ const stats={total:0,live:0,trash:0,bytes:0,blobs:0,missing:0};
+ try{
+  await new Promise((resolve,reject)=>{
+   const transaction=db.transaction('items','readonly'),request=transaction.objectStore('items').openCursor();
+   request.onsuccess=()=>{const cursor=request.result;if(!cursor)return;const x=cursor.value||{};stats.total++;if(x.deleted)stats.trash++;else stats.live++;if(x.blob instanceof Blob){stats.blobs++;stats.bytes+=x.blob.size}else stats.missing++;cursor.continue()};
+   transaction.oncomplete=resolve;transaction.onerror=()=>reject(transaction.error||Error('Read failed'));transaction.onabort=()=>reject(transaction.error||Error('Read aborted'));
+  });
+  let dbs=at('此浏览器不支持列出其他数据库','Database enumeration is not supported');
+  if(typeof indexedDB.databases==='function'){try{const list=await indexedDB.databases();const names=list.map(x=>x.name||'').filter(n=>/^goldy.*(?:album|drive|memory)/i.test(n));dbs=names.length?names.join(' / '):at('没有列出匹配的数据库名称','No matching database names listed')}catch{dbs=at('无法列出数据库名称','Could not list database names')}}
+  if(!modal.open||!marker.isConnected)return;
+  const row=(label,value)=>'<p>'+esc(label)+'：<strong>'+esc(String(value))+'</strong></p>';
+  show(title(heading)+row(at('当前数据库','Current database'),db.name)+row(at('总记录','Total records'),stats.total)+row(at('正常记录','Active records'),stats.live)+row(at('回收站记录','Trash records'),stats.trash)+row(at('含文件内容的记录','Records containing file data'),stats.blobs)+row(at('无 Blob 内容的记录','Records without Blob data'),stats.missing)+row(at('文件内容大小','File data size'),fmt(stats.bytes))+row(at('可见相关数据库名称（未读取其他库）','Related database names (not inspected)'),dbs)+'<p>'+esc(stats.total?at('此数据库仍有记录；不代表所有原文件都完整。','Records remain in this database; this does not prove every original is intact.'):at('当前存储环境的数据库没有记录。不能据此认定原设备数据已删除。','This database is empty in the current storage context. This does not establish that the original data was deleted.'))+'</p><p>'+esc(at('本检测不写入、不删除、不上传任何文件。','This check does not write, delete or upload files.'))+'</p><button type="button" data-drive-diagnostic="back">'+esc(at('返回设置','Back to settings'))+'</button>');
+ }catch(e){if(modal.open&&marker.isConnected)show(title(heading)+'<p>'+esc(at('数据库读取失败：','Database read failed: ')+String(e?.message||e))+'</p><button type="button" data-drive-diagnostic="back">'+esc(at('返回设置','Back to settings'))+'</button>')}
+}
+if(!memoryLibrary){
+ window.addEventListener('goldy:drive-open-settings',()=>run(()=>driveSettingsPage()));
+ modal.addEventListener('click',e=>{const b=e.target.closest('[data-drive-diagnostic]');if(!b)return;if(b.dataset.driveDiagnostic==='open')void localDataDiagnostic();else if(b.dataset.driveDiagnostic==='back')driveSettingsPage()});
+}
+
 
 // Measure the actual shared sticky header, including any native viewport inset.
 // Keep the real shortcut row in document flow; no duplicate drop targets.
