@@ -15,9 +15,9 @@ dialog.drive-photo-quality h2{font-size:14px;line-height:1.2;text-align:center;m
 .dpq-actions button+button{border-left:1px solid #e3e6eb;font-weight:600;color:var(--gh-ink,#3568a9)}
 @media(prefers-color-scheme:dark){dialog.drive-photo-quality{background:#25282e;color:#e2ecfa}.dpq-options button{background:#373b42;color:#e2ecfa}.dpq-options button[aria-pressed=true]{background:#3c5271;border-color:#829ac0}.dpq-options button small,.dpq-label small{color:#c1c8d1}.dpq-actions{border-color:#474d56}.dpq-actions button{color:#b8c4d5}.dpq-actions button+button{border-color:#474d56;color:#b4d0fa}}
 
-/* 20261219: centered quality dialog; no gold selected frame */
-body[data-goldy-header-app="drive"] dialog.drive-photo-quality .dpq-options button[aria-pressed=true],
-dialog.drive-photo-quality .dpq-options button[aria-pressed=true]{background:#eef0f4;border-color:transparent;box-shadow:none;color:var(--gh-ink,#385883);font-weight:700}
+/* 20261219-2030: selected quality must be visibly actionable. */
+dialog.drive-photo-quality .dpq-options button[aria-pressed=true]{background:#dce7f7;border-color:#8eadcf;box-shadow:0 0 0 1px #8eadcf inset;color:var(--gh-ink,#385883);font-weight:700}
+@media(prefers-color-scheme:dark){dialog.drive-photo-quality .dpq-options button[aria-pressed=true]{background:#3c5271;border-color:#829ac0;box-shadow:0 0 0 1px #829ac0 inset;color:#e2ecfa}}
 .dpq-options button .dpq-default{font-size:8px;line-height:1;color:#6c7887;font-weight:500}
 
 .dpq-options button[aria-pressed=true] span:first-child{font-weight:700;color:var(--gh-ink,#385883)}
