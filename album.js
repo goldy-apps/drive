@@ -1035,20 +1035,47 @@ function fileFolderRename(id){
 function fileReset(){selected.clear();selecting=false}
 function fileTrashList(){show(title('回收站')+(items.filter(x=>x.deleted).map(x=>'<div class="listitem"><span class="grow">'+userText(x.name)+'</span>'+btn('恢复','file-restore',x.id)+btn('彻底删除','file-purge',x.id,'danger')+'</div>').join('')||empty('暂无文件')))}
 function fileTarget(){return fileFolder.startsWith('custom:')?fileFolder:fileFolder.startsWith('legacy:')?fileFolder:''}
-async function filePaste(){
- if(fileSource==='Cloud')return fileReadOnly();if(importBusy)return;
- let fs=[];try{if(navigator.clipboard?.read)for(const entry of await navigator.clipboard.read()){const type=entry.types.find(t=>/^(image|audio|video|application)\//.test(t));if(type){const b=await entry.getType(type),ext=type.split('/')[1].split('+')[0];fs.push(new File([b],at('粘贴文件','Pasted file')+'-'+crypto.randomUUID()+'.'+ext,{type}))}}}catch{}
- if(tab!=='Cloud'||fileSource!=='Local')return;
- if(fs.length)return importFiles(fs,'file-page',fileTarget(),'');
- show(title(at('粘贴文件','Paste files'))+'<textarea id="driveFilePasteTarget" rows="2" aria-label="'+at('在此粘贴文件','Paste files here')+'"></textarea>');$('#driveFilePasteTarget')?.focus()
+// Clipboard reading varies by browser; native paste into the fallback field works on iOS.
+function pasteFileName(type){const ext=type==='text/plain'?'txt':type==='image/jpeg'?'jpg':type.split('/')[1]?.split('+')[0]||'bin';return at('粘贴文件','Pasted file')+'-'+crypto.randomUUID()+'.'+ext}
+async function savePastedFiles(files){
+ if(!files.length||tab!=='Cloud'||importBusy)return;
+ if(fileSource==='Cloud'){
+  if(!connected())return restoreDriveOnGesture();
+  return uploadCloudFiles(files,{ctx:cloudContext(),parent:remoteParent()});
+ }
+ return importFiles(files,'file-page',fileTarget(),'');
 }
-document.addEventListener('paste',e=>{if(tab!=='Cloud'||fileSource!=='Local'||importBusy||e.defaultPrevented)return;const field=e.target.id==='driveFilePasteTarget';if(!field&&(modal.open||e.target.closest?.('input,textarea,[contenteditable]')))return;const data=e.clipboardData;let fs=[...(data?.items||[])].filter(x=>x.kind==='file').map(x=>x.getAsFile()).filter(Boolean);if(!fs.length)fs=[...(data?.files||[])];if(!fs.length)return;e.preventDefault();run(()=>importFiles(fs,'file-page',fileTarget(),''))});
+async function filePaste(){
+ if(importBusy)return;
+ if(fileSource==='Cloud'&&!connected())return restoreDriveOnGesture();
+ const files=[];
+ try{
+  if(navigator.clipboard?.read)for(const item of await navigator.clipboard.read()){
+   const type=item.types.find(t=>/^(image|audio|video|application)\//.test(t));
+   if(type)files.push(new File([await item.getType(type)],pasteFileName(type),{type}));
+  }
+ }catch{}
+ if(files.length)return savePastedFiles(files);
+ show(title(at('粘贴文件','Paste files'))+'<p>'+at('长按输入框并选择「粘贴」，支持文件、图片和文字。','Long press the field and choose Paste to paste files, photos or text.')+'</p><textarea id="driveFilePasteTarget" rows="3" aria-label="'+at('在此粘贴文件','Paste files here')+'"></textarea>');
+ $('#driveFilePasteTarget')?.focus();
+}
+document.addEventListener('paste',e=>{
+ if(tab!=='Cloud'||importBusy||e.defaultPrevented)return;
+ const field=e.target.id==='driveFilePasteTarget';
+ if(!field&&(modal.open||e.target.closest?.('input,textarea,[contenteditable]')))return;
+ const data=e.clipboardData;
+ let files=[...(data?.items||[])].filter(x=>x.kind==='file').map(x=>x.getAsFile()).filter(Boolean);
+ if(!files.length)files=[...(data?.files||[])];
+ if(!files.length){const value=data?.getData('text/plain')||'';if(value)files=[new File([value],pasteFileName('text/plain'),{type:'text/plain'})]}
+ if(!files.length){if(field)toast(at('剪贴板没有可粘贴的内容','No clipboard content to paste'));return}
+ e.preventDefault();run(()=>savePastedFiles(files));
+});
 let fileHold=null,fileHoldUntil=0;
 function cancelFileHold(){if(fileHold){clearTimeout(fileHold.timer);fileHold=null}}
 app.addEventListener('pointerdown',e=>{if(tab!=='Cloud'||autoSortPage||e.button!==0)return;const b=e.target.closest('[data-act="file-open"]');if(!b)return;cancelFileHold();const id=b.dataset.val;fileHold={x:e.clientX,y:e.clientY,timer:setTimeout(()=>{fileHold=null;fileHoldUntil=Date.now()+600;selecting=true;selected.add(id);render()},450)}});
 app.addEventListener('pointermove',e=>{if(fileHold&&Math.hypot(e.clientX-fileHold.x,e.clientY-fileHold.y)>9)cancelFileHold()});for(const name of ['pointerup','pointercancel','pointerleave'])app.addEventListener(name,cancelFileHold);app.addEventListener('contextmenu',e=>{if(tab==='Cloud'&&e.target.closest('[data-act="file-open"]'))e.preventDefault()});
 async function fileAct(a,v){
- if(memoryLibrary){if(a==='file-source'&&v==='Local'){fileSource='Local';fileFolder=query='';fileReset();requestLocalMemory();render();return}if(fileSource==='Local'&&a!=='file-source'){if(a==='file-open'){if(selecting)return fileAct('file-pick',v);return sendLocalMemoryAction('open',v)}if(a==='file-favorite')return sendLocalMemoryAction('favorite',v);if(!['file-view','file-folder','file-search','file-all','file-pick'].includes(a))return toast(at('请在原记忆编辑器管理本地记录','Manage local records in the original memory editor'))}if(!['file-source','file-view','file-folder','file-folder-rename','file-folder-rename-save','file-search','file-import','file-new','file-new-save','file-all','file-pick','file-open','file-rename','file-cloud-rename','file-cloud-move','file-cloud-edit-save','file-cloud-star','file-remote-important','file-favorite','file-share','file-trash'].includes(a))return toast(at('此目录操作尚未开放','This library operation is not enabled'));if(fileSource==='Cloud'&&!['file-source','file-view','file-search'].includes(a)&&!connected())return restoreDriveOnGesture();if(fileSource==='Cloud'&&!['file-source','file-view','file-search'].includes(a)&&!cloudFilesReady)return toast(at('请先读取专属目录','Load the library first'))}
+ if(memoryLibrary){if(a==='file-source'&&v==='Local'){fileSource='Local';fileFolder=query='';fileReset();requestLocalMemory();render();return}if(fileSource==='Local'&&a!=='file-source'){if(a==='file-open'){if(selecting)return fileAct('file-pick',v);return sendLocalMemoryAction('open',v)}if(a==='file-favorite')return sendLocalMemoryAction('favorite',v);if(!['file-view','file-folder','file-search','file-all','file-pick'].includes(a))return toast(at('请在原记忆编辑器管理本地记录','Manage local records in the original memory editor'))}if(!['file-source','file-view','file-folder','file-folder-rename','file-folder-rename-save','file-search','file-import','file-paste','file-new','file-new-save','file-all','file-pick','file-open','file-rename','file-cloud-rename','file-cloud-move','file-cloud-edit-save','file-cloud-star','file-remote-important','file-favorite','file-share','file-trash'].includes(a))return toast(at('此目录操作尚未开放','This library operation is not enabled'));if(fileSource==='Cloud'&&!['file-source','file-view','file-search'].includes(a)&&!connected())return restoreDriveOnGesture();if(fileSource==='Cloud'&&!['file-source','file-view','file-search'].includes(a)&&!cloudFilesReady)return toast(at('请先读取专属目录','Load the library first'))}
  switch(a){
  case 'file-source':if(!['Local','Cloud'].includes(v))return;autoSortPage=false;fileSource=v;save('fileSourceV1',v);fileFolder=query='';fileReset();render();if(v==='Cloud'){if(connected()&&!cloudFilesReady)await refreshCloud();else if(!connected())restoreDriveOnGesture()}return;
  case 'file-view':if(!['按时间','按文件','收藏','重要'].includes(v))return;if(v==='按时间'&&fileView===v)fileAscending=!fileAscending;fileView=v;fileReset();render();return;
