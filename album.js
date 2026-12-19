@@ -992,7 +992,8 @@ const DRIVE_SCOPE='https://www.googleapis.com/auth/drive';
 let gisPromise=null,bindingEpoch=0,localRefs=[],localRefPage=0,localRefFolder=null;
 
 function fileFolderRows(){
- if(fileSource==='Cloud')return connected()&&(!memoryLibrary||cloudFilesReady)?cloudFolders.map(f=>({id:'remote:'+f.id,name:f.name,protected:!!f.protected})):[];
+ // Hide only protected system roots from the shortcut rail; descendants and files remain visible.
+ if(fileSource==='Cloud')return connected()&&(!memoryLibrary||cloudFilesReady)?cloudFolders.filter(f=>!(f.protected&&f.parents?.includes(goldyDriveRootId))).map(f=>({id:'remote:'+f.id,name:f.name,protected:!!f.protected})):[];
  if(memoryLibrary)return localMemoryFolders;
  return [...backupFolders.filter(f=>f&&typeof f.id==='string'&&typeof f.name==='string').map(f=>({id:'custom:'+f.id,name:f.name})),...load('folders',[]).filter(n=>typeof n==='string').map(n=>({id:'legacy:'+n,name:n}))];
 }
