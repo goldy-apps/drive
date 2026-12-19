@@ -1025,7 +1025,7 @@ function openedFilePage(){
 async function openCloudFile(id){
  const x=cloudFiles.find(x=>x.id===id);if(!x)return;
  openedFileId=id;openedFileText=null;openedFileLoading=false;openedFileError='';render();
- const mime=x.type||'',textual=mime.startsWith('text/')||/\\.(txt|md|csv|json|xml|log|yaml|yml|ini)$/i.test(x.name);
+ const mime=x.type||'',textual=mime.startsWith('text/')||/\.(txt|md|csv|json|xml|log|yaml|yml|ini)$/i.test(x.name);
  if(!textual)return;
  if(x.size>2*1024*1024){openedFileError=at('文件超过 2 MB，请在 Google Drive 打开。','File exceeds 2 MB; open in Google Drive.');render();return}
  const epoch=bindingEpoch;openedFileLoading=true;render();
