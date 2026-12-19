@@ -432,6 +432,11 @@ body[data-drive-tab="Cloud"] #app .file-tile-preview :is(img,video){max-width:10
 body[data-drive-tab="Cloud"] #app .file-tile-icon{width:36%;height:auto;max-height:65%;color:var(--gh-ink)}
 body[data-drive-tab="Cloud"] #app .file-tile-name{display:block;flex:none;padding:3px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;text-align:center;background:#fffd}
 body[data-drive-tab="Cloud"] #app .file-tile>.drive-detail-heart:not(.is-favorite){color:var(--gh-ink);background:#fff9;border-radius:50%}
+/* Inline rename controls use the existing pencil style and sit over the card without changing its geometry. */
+#app .drive-inline-rename{position:absolute;z-index:3;right:3px;bottom:3px;width:26px;height:26px;display:grid;place-items:center;border:0;border-radius:50%;background:#fff9;color:var(--gh-ink);box-shadow:0 1px 3px #0002;cursor:pointer}
+#app .drive-inline-rename svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#app .drive-shortcut .drive-inline-rename{right:2px;top:2px;bottom:auto;width:22px;height:22px;background:#fff9}
+#app .file-tile .file-tile-rename{bottom:22px}
 
 /* Confirmed similar-photo review layout — scoped to this page. */
 #app .drive-similar-review{gap:8px;min-width:0}
