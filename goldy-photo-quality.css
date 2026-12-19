@@ -21,3 +21,6 @@ dialog.drive-photo-quality .dpq-options button[aria-pressed=true]{background:#dc
 .dpq-options button .dpq-default{font-size:8px;line-height:1;color:#6c7887;font-weight:500}
 
 .dpq-options button[aria-pressed=true] span:first-child{font-weight:700;color:var(--gh-ink,#385883)}
+/* 20261220-0739: opening auto-focus must not ring the Original button; selected blue ring kept. */
+dialog.drive-photo-quality .dpq-options button:not([aria-pressed=true]):focus,
+dialog.drive-photo-quality .dpq-options button:not([aria-pressed=true]):focus-visible{outline:none;border-color:transparent}

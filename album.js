@@ -7,8 +7,8 @@ import {readPhotoDate,photoSortTime} from './goldy-photo-date.js?v=20261215-2301
 import {createQuickSort} from "./goldy-quick-sort.js?v=20261217-0743";
 import {t,localize,currentLanguage,setLanguage} from "./goldy-drive-language.js?v=20261217-1159";
 import {createMemoryScope,aiRevisions,aiHasUpdates} from './goldy-memory-library-scope.js?v=20261217-1547';
-import {photoQualityDialog,normalizeQuality,isPhoto,optimizePhoto} from './goldy-photo-quality.js?v=20261219-2030';
-const VERSION='20261220-0729', $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal'), picker=$('#picker');
+import {photoQualityDialog,normalizeQuality,isPhoto,optimizePhoto} from './goldy-photo-quality.js?v=20261220-0739';
+const VERSION='20261220-0739', $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal'), picker=$('#picker');
 const at=(zh,en)=>currentLanguage()==='en'?en:zh;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const userText=x=>'<span data-drive-user>'+esc(x)+'</span>';
