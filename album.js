@@ -1096,7 +1096,7 @@ function loadGIS(){
  if(!gisPromise)gisPromise=new Promise((resolve,reject)=>{const sdk=document.createElement('script');sdk.src='https://accounts.google.com/gsi/client';sdk.async=true;const fail=()=>{sdk.remove();gisPromise=null;oauthReady=false;reject(Error('Google 授权组件加载失败'))};sdk.onload=()=>{if(!globalThis.google?.accounts?.oauth2)return fail();oauthReady=true;resolve()};sdk.onerror=fail;document.head.append(sdk)});
  return gisPromise;
 }
-function clearBinding(){bindingEpoch++;scopedDrive=null;libraryDriveId='';libraryUnread=false;libraryRevisions={};goldySystemFolderIds=new Set();token='';tokenUntil=0;cloudAccount='';cloud=[];cloudFiles=[];cloudFolders=[];cloudAlbumNames.clear();cloudFilesReady=false;if(fileSource==='Cloud'){fileFolder='';fileReset()}}
+function clearBinding(){bindingEpoch++;scopedDrive=null;libraryDriveId='';libraryUnread=false;libraryRevisions={};goldySystemFolderIds=new Set();goldyDriveRootId='root';token='';tokenUntil=0;cloudAccount='';cloud=[];cloudFiles=[];cloudFolders=[];cloudAlbumNames.clear();cloudFilesReady=false;if(fileSource==='Cloud'){fileFolder='';fileReset()}}
 function authorizeDrive(silent=false){
  if(!oauthReady||!globalThis.google?.accounts?.oauth2)throw Error('Google 授权组件加载失败');
  const targetTab=tab==='Cloud'?'Cloud':tab==='Album'?'Album':'Me',targetSource=source,owner=driveOwner(),hint=driveHint(owner);if(driveAuthorizing)return;if(memoryLibrary&&!owner){toast(at('请先登录 Goldy Account','Sign in to Goldy Account first'));return}if(silent&&!hint)return connectDialog();driveAuthorizing=true;
@@ -1122,21 +1122,25 @@ const GOLDY_SYSTEM_FOLDERS=[
  {id:'marketing',name:'Marketing'},
  {id:'destiny',name:'Destiny'}
 ];
-let goldySystemFolderIds=new Set();
+let goldySystemFolderIds=new Set(),goldyDriveRootId='root';
 function isGoldySystemFolder(id){return !!id&&goldySystemFolderIds.has(id)}
 function systemFolderQuery(key,value){return new URLSearchParams({q:"trashed = false and mimeType = 'application/vnd.google-apps.folder' and appProperties has { key='"+key+"' and value='"+value+"' }",fields:'files(id,name,parents,starred,appProperties,description)',pageSize:'100'}).toString()}
 async function listGoldySystemFolders(key,value){return (await driveJSON('files?'+systemFolderQuery(key,value))).files||[]}
 async function ensureGoldySystemFolders(ctx){
  assertCloudContext(ctx);
+ const rootInfo=await driveJSON('files/root?fields=id');
+ const rootId=String(rootInfo?.id||'');
+ if(!rootId)throw Error(at('无法确认 Google Drive 根目录','Could not identify the Google Drive root'));
+ goldyDriveRootId=rootId;
  goldySystemFolderIds=new Set();
  for(const spec of GOLDY_SYSTEM_FOLDERS){
   let matches=await listGoldySystemFolders('goldySystemRole','app:'+spec.id);
   if(!matches.length&&spec.id==='memory')matches=await listGoldySystemFolders('goldyMemoryRole','root');
   if(matches.length>1)throw Error(at('检测到重复的系统应用文件夹：','Duplicate system app folder detected: ')+spec.name);
   let folder=matches[0];
-  if(folder&&(!folder.parents||!folder.parents.includes('root')))throw Error(at('系统文件夹位置异常，已停止自动处理：','System folder is outside the Drive root: ')+spec.name);
+  if(folder&&(!folder.parents||!folder.parents.includes(rootId)))throw Error(at('系统文件夹位置异常，已停止自动处理：','System folder is outside the Drive root: ')+spec.name);
   if(!folder){
-   folder=await cloudWriteRequest(ctx,cloudApi+'?fields='+encodeURIComponent(cloudFields),'POST',JSON.stringify({name:spec.name,mimeType:'application/vnd.google-apps.folder',parents:['root'],starred:true,description:'系统数据，请勿删除 / System data — do not delete',appProperties:{goldySystemRole:'app:'+spec.id,goldySystemVersion:'1'}}));
+   folder=await cloudWriteRequest(ctx,cloudApi+'?fields='+encodeURIComponent(cloudFields),'POST',JSON.stringify({name:spec.name,mimeType:'application/vnd.google-apps.folder',parents:[rootId],starred:true,description:'系统数据，请勿删除 / System data — do not delete',appProperties:{goldySystemRole:'app:'+spec.id,goldySystemVersion:'1'}}));
   }else if(folder.starred!==true||folder.description!=='系统数据，请勿删除 / System data — do not delete'||folder.appProperties?.goldySystemRole!=='app:'+spec.id){
    folder=await cloudPatch(ctx,folder.id,{starred:true,description:'系统数据，请勿删除 / System data — do not delete',appProperties:{...(folder.appProperties||{}),goldySystemRole:'app:'+spec.id,goldySystemVersion:'1'}});
   }
@@ -1314,7 +1318,7 @@ async function refreshCloud(){
  if(!connected())return connectDialog();if(cloudBusy)return;cloudBusy=true;const epoch=bindingEpoch,wantFiles=tab==='Cloud'&&fileSource==='Cloud';
  try{
   let next='',all=[],folders=new Map();do{const p=new URLSearchParams({q:"trashed = false and mimeType = 'application/vnd.google-apps.folder'",fields:'nextPageToken,files(id,name,parents,starred,appProperties,description)',pageSize:'1000'});if(next)p.set('pageToken',next);const r=await driveJSON('files?'+p);if(epoch!==bindingEpoch)return;for(const f of r.files||[])folders.set(f.id,f);next=r.nextPageToken||''}while(next);
-  goldySystemFolderIds=new Set([...folders.values()].filter(f=>String(f.appProperties?.goldySystemRole||'').startsWith('app:')&&f.parents?.includes('root')).map(f=>f.id));
+  goldySystemFolderIds=new Set([...folders.values()].filter(f=>String(f.appProperties?.goldySystemRole||'').startsWith('app:')&&f.parents?.includes(goldyDriveRootId)).map(f=>f.id));
   cloudFolders=[...folders.values()].map(f=>({id:f.id,name:f.name,parents:f.parents||[],starred:!!f.starred,appProperties:f.appProperties||{},description:f.description||'',protected:isGoldySystemFolder(f.id)}));const counts=new Map();for(const f of folders.values())counts.set(f.name,(counts.get(f.name)||0)+1);const reserved=new Set(['全部照片','个人收藏']);for(const [id,f] of folders)if(counts.get(f.name)>1||reserved.has(f.name))folders.set(id,{...f,name:f.name+' · '+id});
   next='';do{const p=new URLSearchParams({q:wantFiles?"trashed = false and mimeType != 'application/vnd.google-apps.folder'":"trashed = false and (mimeType contains 'image/' or mimeType contains 'video/')",fields:'nextPageToken,files(id,name,mimeType,size,modifiedTime,sha256Checksum,trashed,starred,parents,webViewLink)',pageSize:'1000'});if(next)p.set('pageToken',next);const r=await driveJSON('files?'+p);if(epoch!==bindingEpoch)return;all.push(...(r.files||[]));next=r.nextPageToken||''}while(next);
   cloudAlbumNames=new Map([...folders].map(([id,f])=>[id,f.name]));const read=all.map(x=>({id:x.id,name:x.name,type:x.mimeType,size:Number(x.size)||0,date:Date.parse(x.modifiedTime)||0,sha256:x.sha256Checksum||'',starred:!!x.starred,parents:x.parents||[],groups:(x.parents||[]).map(id=>cloudAlbumNames.get(id)).filter(Boolean)}));if(wantFiles){const ids=new Set(load('fileImportantV1:'+cloudAccount,[]));cloudFiles=read.map(x=>({...x,important:ids.has(x.id)}));cloudFilesReady=true;cloud=read.filter(media)}else cloud=read;render();toast(wantFiles?at('已读取 '+cloudFiles.length+' 项网络文件','Read '+cloudFiles.length+' network files'):'已读取 '+cloud.length+' 项云端媒体')
