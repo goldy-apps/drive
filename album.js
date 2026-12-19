@@ -8,7 +8,7 @@ import {createQuickSort} from "./goldy-quick-sort.js?v=20261217-0743";
 import {t,localize,currentLanguage,setLanguage} from "./goldy-drive-language.js?v=20261217-1159";
 import {createMemoryScope,aiRevisions,aiHasUpdates} from './goldy-memory-library-scope.js?v=20261217-1547';
 import {photoQualityDialog,normalizeQuality,isPhoto,optimizePhoto} from './goldy-photo-quality.js?v=20261219-2030';
-const VERSION='20261220-0713', $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal'), picker=$('#picker');
+const VERSION='20261220-0729', $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal'), picker=$('#picker');
 const at=(zh,en)=>currentLanguage()==='en'?en:zh;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const userText=x=>'<span data-drive-user>'+esc(x)+'</span>';
@@ -1356,14 +1356,33 @@ async function albumCloudAction(a,v){
  if(['trash','trashselected','detailtrash'].includes(a))return cloudTrash(xs.map(x=>x.id));
  return toast(at('此云端操作尚未开放','This cloud operation is not enabled'))
 }
+function openUploadProgress(total){
+ const onCancel=e=>{e.preventDefault()};
+ modal.addEventListener('cancel',onCancel);
+ show(`<div class="upload-progress">
+  <div class="up-spinner" aria-hidden="true"></div>
+  <h2>${at('正在上传','Uploading')}</h2>
+  <p class="up-count" id="upCount">${at('已上传','Uploaded')} 0 / ${total}</p>
+  <div class="up-bar" aria-hidden="true"><div class="up-bar-fill" id="upFill" style="width:0%"></div></div>
+  <p class="up-note">${at('上传需要一点时间，请勿关闭页面','Uploading takes a moment; please keep this page open')}</p>
+ </div>`);
+ const handle={done:0,total,
+  tick(){handle.done++;const c=$('#upCount'),f=$('#upFill');const p=total?Math.min(100,Math.round(handle.done/total*100)):100;if(c)c.textContent=at('已上传','Uploaded')+' '+handle.done+' / '+total;if(f)f.style.width=p+'%'},
+  release(){modal.removeEventListener('cancel',onCancel)}};
+ return handle
+}
 function pickCloudFiles(){if(!connected())return restoreDriveOnGesture();if(cloudWriting)return;cloudPick={ctx:cloudContext(),parent:remoteParent()};picker.accept='';picker.value='';close();picker.click()}
 async function uploadCloudFiles(files,pick){
  if(!files.length||cloudWriting)return;assertCloudContext(pick.ctx);
  if(memoryLibrary&&files.some(f=>f.size>5*1024*1024))throw Error(at('本版单文件上传上限 5 MiB；本次未上传','5 MiB per file limit; nothing uploaded'));
  const quality=await chooseBatchQuality(files,true);if(quality===null)return;assertCloudContext(pick.ctx);
  let done=0;
- try{await cloudMutation(pick.ctx,async()=>{for(const original of files){assertCloudContext(pick.ctx);const f=await optimizePhoto(original,quality);await cloudUpload(pick.ctx,f,pick.parent);done++}},at('已上传 ','Uploaded ')+files.length)}
- catch(e){cloudFilesReady=false;if(connected()&&pick.ctx.epoch===bindingEpoch&&tab==='Cloud'&&fileSource==='Cloud')try{await refreshCloud()}catch{};throw Error(at('已确认上传 ','Confirmed uploads ')+done+'/'+files.length+' · '+e.message)}
+ const progress=openUploadProgress(files.length);
+ try{
+  await cloudMutation(pick.ctx,async()=>{for(const original of files){assertCloudContext(pick.ctx);const f=await optimizePhoto(original,quality);await cloudUpload(pick.ctx,f,pick.parent);done++;progress.tick()}},at('已上传 ','Uploaded ')+files.length);
+  progress.release();
+ }
+ catch(e){progress.release();close();cloudFilesReady=false;if(connected()&&pick.ctx.epoch===bindingEpoch&&tab==='Cloud'&&fileSource==='Cloud')try{await refreshCloud()}catch{};throw Error(at('已确认上传 ','Confirmed uploads ')+done+'/'+files.length+' · '+e.message)}
 }
 function remoteFileMenu(x){return btn(at('重命名','Rename'),'file-cloud-rename',x.id)+btn(at('移动','Move'),'file-cloud-move',x.id)+btn(x.starred?at('取消收藏','Unstar'):at('收藏','Star'),'file-cloud-star',x.id)}
 function cloudEditDialog(mode,id){

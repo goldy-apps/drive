@@ -22,3 +22,12 @@ body:not([data-drive-library]) #toast{bottom:calc(180px + env(safe-area-inset-bo
 #modal>.row.between:first-child button.flat:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 #modal>a[href*="drive.google.com"]{display:block;width:fit-content;max-width:100%;overflow-wrap:anywhere;margin:8px 0 14px}
 #modal>button[data-act^="file-"]{margin:4px 4px 4px 0;white-space:normal}
+/* Upload progress dialog, 20261220-0729. */
+.upload-progress{display:grid;justify-items:center;gap:10px;text-align:center;padding:8px 0 4px}
+.up-spinner{width:42px;height:42px;border:3px solid var(--line);border-top-color:var(--gold);border-radius:50%;animation:up-spin .9s linear infinite}
+@keyframes up-spin{to{transform:rotate(360deg)}}
+.upload-progress h2{margin:2px 0 0}
+.up-count{margin:0;font-weight:600}
+.up-bar{width:100%;max-width:280px;height:8px;border-radius:8px;background:#ede9e0;overflow:hidden}
+.up-bar-fill{height:100%;background:var(--gold);border-radius:8px;transition:width .25s ease}
+.up-note{margin:2px 0 0;color:var(--muted);font-size:12px}
