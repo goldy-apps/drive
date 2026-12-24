@@ -1220,9 +1220,9 @@ function cloudContext(){if(!connected())throw Error(at('请先绑定网盘','Con
 function assertCloudContext(ctx){if(!connected()||ctx.epoch!==bindingEpoch||ctx.token!==token||ctx.account!==cloudAccount)throw Error(at('网盘连接已变更，请重新操作','Drive connection changed; retry explicitly'))}
 function remoteParent(){if(memoryLibrary&&!scopedDrive)throw Error('Library not initialized');return fileFolder.startsWith('remote:')?fileFolder.slice(7):memoryLibrary?scopedDrive.rootId:'root'}
 const cloudFields='id,name,parents,trashed,starred,appProperties,description',cloudApi='https://www.googleapis.com/drive/v3/files';
-async function cloudWriteRequest(ctx,url,method,body,contentType='application/json'){
+async function cloudWriteRequest(ctx,url,method,body,contentType='application/json',conditional={}){
  assertCloudContext(ctx);
- const r=await fetch(url,{method,headers:{Authorization:'Bearer '+ctx.token,'Content-Type':contentType},body,cache:'no-store',credentials:'omit',redirect:'error'});
+ const r=await fetch(url,{method,headers:{Authorization:'Bearer '+ctx.token,'Content-Type':contentType,...conditional},body,cache:'no-store',credentials:'omit',redirect:'error'});
  assertCloudContext(ctx);
  if(r.status===401){clearBinding();render();throw Error(at('网盘授权已失效，请重新绑定','Drive authorization expired; reconnect'))}
  if(!r.ok)throw Error(at('Google Drive 写入失败','Google Drive write failed')+' ('+r.status+')');
@@ -1242,13 +1242,15 @@ let memoryRecordSnapshot=null, memoryRecordBusy=false;
 const memoryReply=(type,data={})=>{if(memoryEditorBridge&&parent!==window)parent.postMessage({type,...data},location.origin)};
 function memoryRecordOwner(){return driveOwner()}
 function validateMemoryRecord(n){if(!n||typeof n!=='object'||! /^[a-zA-Z0-9_-]{1,128}$/.test(n.id)||typeof n.text!=='string'||!Number.isFinite(n.created)||!Number.isFinite(n.updated)||JSON.stringify(n).length>1000000)throw Error('Invalid memory record');return n}
-async function readMemoryRecords(){
+async function readMemoryRecords(known=[]){
  const ctx=cloudContext();if(!scopedDrive||!cloudFilesReady)throw Error('Library not ready');
  const snap=scopedDrive.snapshot();const found=snap.files.filter(x=>x.parents?.includes(snap.rootId)&&x.appProperties?.goldyMemoryRecord&&x.mimeType==='application/json');
  if(found.length>500)throw Error('Memory library exceeds current 500-record read limit');
- const records=[];const seen=new Set();
- for(const f of found){await scopedDrive.verifyFile(f.id);assertCloudContext(ctx);const n=validateMemoryRecord(await driveJSON('files/'+encodeURIComponent(f.id)+'?alt=media'));if(n.id!==f.appProperties.goldyMemoryRecord||seen.has(n.id))throw Error('Duplicate or invalid record identity');seen.add(n.id);records.push({...n,_driveId:f.id,_driveVersion:String(f.version??f.modifiedTime??'')})}
- assertCloudContext(ctx);memoryRecordSnapshot=records;return records;
+ const records=[];const seen=new Set();const knownMap=new Map((Array.isArray(known)?known:[]).slice(0,500).map(x=>[x.id,x]));
+ for(const f of found){const k=knownMap.get(f.appProperties.goldyMemoryRecord);if(!k?.dirty&&k?.fileId===f.id&&k.version===String(f.version??f.modifiedTime??''))continue;await scopedDrive.verifyFile(f.id);assertCloudContext(ctx);const n=validateMemoryRecord(await driveJSON('files/'+encodeURIComponent(f.id)+'?alt=media'));if(n.id!==f.appProperties.goldyMemoryRecord||seen.has(n.id))throw Error('Duplicate or invalid record identity');seen.add(n.id);records.push({...n,_driveId:f.id,_driveVersion:String(f.version??f.modifiedTime??'')})}
+ const deleted=[];const present=found.map(f=>f.appProperties.goldyMemoryRecord);
+ for(const k of knownMap.values()){if(present.includes(k.id)||!k.fileId)continue;try{await scopedDrive.verifyParent(snap.rootId);assertCloudContext(ctx);const f=await driveJSON('files/'+encodeURIComponent(k.fileId)+'?fields=id,version,modifiedTime,parents,trashed,appProperties,mimeType');assertCloudContext(ctx);if(f.id===k.fileId&&f.trashed===true&&f.parents?.length===1&&f.parents[0]===snap.rootId&&f.appProperties?.goldyMemoryRecord===k.id&&f.mimeType==='application/json')deleted.push({id:k.id,fileId:k.fileId,version:String(f.version??f.modifiedTime??'')})}catch{}}
+ assertCloudContext(ctx);memoryRecordSnapshot=records;return {records,present,deleted};
 }
 async function writeMemoryRecord(n){
  validateMemoryRecord(n);const ctx=cloudContext();if(!scopedDrive||!cloudFilesReady||cloudBusy||cloudWriting||memoryRecordBusy)throw Error('Cloud library busy or not ready');
@@ -1258,24 +1260,27 @@ async function writeMemoryRecord(n){
  if(matches.length>1)throw Error('Duplicate memory record');
  const old=matches[0];if(old){await scopedDrive.verifyFile(old.id);if(n._driveId!==old.id||String(old.version??old.modifiedTime??'')!==n._driveVersion)throw Error('Cloud record changed; refresh before editing')}else if(n._driveId)throw Error('Cloud record no longer exists');
  await scopedDrive.verifyParent(snap.rootId);assertCloudContext(ctx);
+ let conditional={};if(old){const r=await driveFetch('files/'+encodeURIComponent(old.id)+'?fields=id,version,modifiedTime,parents,trashed,appProperties');const meta=await r.json();assertCloudContext(ctx);const etag=r.headers.get('etag');if(!etag||meta.trashed||meta.parents?.length!==1||meta.parents[0]!==snap.rootId||meta.appProperties?.goldyMemoryRecord!==n.id||String(meta.version??meta.modifiedTime??'')!==n._driveVersion)throw Error('Conditional write unavailable or cloud record changed');conditional={'If-Match':etag}}
  const record={...n};delete record._driveId;delete record._driveVersion;
  const label=String(n.document?.title||n.text).replace(/[\x00-\x1f]/g,' ').slice(0,80)||'Memory';
  const metadata=old?{name:label+'.json'}:{name:label+'.json',mimeType:'application/json',parents:[snap.rootId],appProperties:{goldyMemoryRecord:n.id}};
  const boundary='goldy_'+crypto.randomUUID(),body=new Blob(['--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(metadata)+'\r\n--'+boundary+'\r\nContent-Type: application/json\r\n\r\n'+JSON.stringify(record)+'\r\n--'+boundary+'--\r\n']);
- const result=await cloudWriteRequest(ctx,'https://www.googleapis.com/upload/drive/v3/files'+(old?'/'+encodeURIComponent(old.id):'')+'?uploadType=multipart&fields=id,version,modifiedTime',old?'PATCH':'POST',body,'multipart/related; boundary='+boundary);
- assertCloudContext(ctx);const saved={...record,_driveId:result.id,_driveVersion:String(result.version??result.modifiedTime??'')};cloudFilesReady=false;
+ const result=await cloudWriteRequest(ctx,'https://www.googleapis.com/upload/drive/v3/files'+(old?'/'+encodeURIComponent(old.id):'')+'?uploadType=multipart&fields=id,version,modifiedTime',old?'PATCH':'POST',body,'multipart/related; boundary='+boundary,conditional);
+ assertCloudContext(ctx);const fresh=await scopedDrive.refresh();assertCloudContext(ctx);const verified=fresh.files.find(f=>f.id===result.id&&f.parents?.includes(fresh.rootId)&&f.appProperties?.goldyMemoryRecord===record.id);if(!verified)throw Error('Drive write not confirmed');await scopedDrive.verifyFile(result.id);const actual=validateMemoryRecord(await driveJSON('files/'+encodeURIComponent(result.id)+'?alt=media'));assertCloudContext(ctx);const stable=x=>JSON.stringify(Object.keys(x).sort().map(k=>[k,x[k]]));if(stable(actual)!==stable(record))throw Error('Drive write does not match saved record');const saved={...actual,_driveId:result.id,_driveVersion:String(verified.version??verified.modifiedTime??'')};cloudFilesReady=false;
  return saved;
  }finally{memoryRecordBusy=false}
 }
 async function trashMemoryRecord(n){
  validateMemoryRecord(n);const ctx=cloudContext();if(!scopedDrive||!cloudFilesReady||cloudBusy||cloudWriting||memoryRecordBusy)throw Error('Cloud library busy or not ready');
+ if(typeof n._driveId!=='string'||! /^[a-zA-Z0-9_-]{1,250}$/.test(n._driveId)||!n._driveVersion)throw Error('Delete pending: file identity unknown');
  memoryRecordBusy=true;
- try{const snap=await scopedDrive.refresh();assertCloudContext(ctx);
- const matches=snap.files.filter(f=>f.parents?.includes(snap.rootId)&&f.appProperties?.goldyMemoryRecord===n.id&&f.mimeType==='application/json');
- if(matches.length!==1)throw Error('Memory record not uniquely found');
- const old=matches[0];if(n._driveId!==old.id||String(old.version??old.modifiedTime??'')!==n._driveVersion)throw Error('Cloud record changed; refresh before deleting');
- const result=await cloudPatch(ctx,old.id,{trashed:true});assertCloudContext(ctx);if(result.trashed!==true)throw Error('Drive trash not confirmed');
- cloudFilesReady=false;return n.id;
+ try{const snap=await scopedDrive.refresh();assertCloudContext(ctx);const fileId=n._driveId;
+ const verify=async()=>{await scopedDrive.verifyParent(snap.rootId);assertCloudContext(ctx);const r=await driveFetch('files/'+encodeURIComponent(fileId)+'?fields=id,version,modifiedTime,parents,trashed,appProperties,mimeType');const meta=await r.json();assertCloudContext(ctx);const version=String(meta.version??meta.modifiedTime??'');if(meta.id!==fileId||meta.mimeType!=='application/json'||meta.parents?.length!==1||meta.parents[0]!==snap.rootId||meta.appProperties?.goldyMemoryRecord!==n.id||!version)throw Error('Delete pending: file identity cannot be verified');return {meta,version,etag:r.headers.get('etag')}};
+ const before=await verify();if(before.meta.trashed===true)return {id:n.id,fileId,version:before.version,trashed:true};
+ if(before.meta.trashed!==false||!before.etag||before.version!==n._driveVersion)throw Error('Cloud record changed; refresh before deleting');
+ await cloudWriteRequest(ctx,cloudApi+'/'+encodeURIComponent(fileId)+'?fields=id,trashed','PATCH',JSON.stringify({trashed:true}),'application/json',{'If-Match':before.etag});assertCloudContext(ctx);
+ const after=await verify();if(after.meta.trashed!==true)throw Error('Drive trash not confirmed');
+ cloudFilesReady=false;return {id:n.id,fileId,version:after.version,trashed:true};
  }finally{memoryRecordBusy=false}
 }
 if(memoryEditorBridge){
@@ -1284,12 +1289,12 @@ if(memoryEditorBridge){
  const d=e.data;const reply=(ok,data={})=>memoryReply('goldy-memory-editor-response',{requestId:d.requestId,ok,...data});
  run(async()=>{
  try{
- if(!connected()){memoryReply('goldy-memory-editor-needs-auth');connectDialog();reply(false,{code:'auth'});return}
+ if(!connected()){if(!d.background){memoryReply('goldy-memory-editor-needs-auth');connectDialog()}reply(false,{code:'auth'});return}
  if(d.owner!==memoryRecordOwner())throw Error('Account mismatch');
  if(!cloudFilesReady){if(cloudBusy)throw Error('Cloud library loading');await refreshMemoryLibrary()}
- if(d.action==='connect'||d.action==='read'){reply(true,{records:await readMemoryRecords()});return}
+ if(d.action==='connect'||d.action==='read'){await scopedDrive.refresh();reply(true,await readMemoryRecords(d.known));return}
  if(d.action==='save'){const record=await writeMemoryRecord(d.record);reply(true,{record});try{await refreshMemoryLibrary()}catch{}return}
- if(d.action==='trash'){const id=await trashMemoryRecord(d.record);reply(true,{id});try{await refreshMemoryLibrary()}catch{}return}
+ if(d.action==='trash'){const receipt=await trashMemoryRecord(d.record);reply(true,receipt);try{await refreshMemoryLibrary()}catch{}return}
  throw Error('Unsupported action');
  }catch(err){reply(false,{error:String(err?.message||err)})}
  });
